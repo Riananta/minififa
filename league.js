@@ -645,6 +645,10 @@ const League = (() => {
   const willLabel = v => (v >= 0.85 ? ['🟢', 'Tinggi'] : v >= 0.5 ? ['🟡', 'Sedang'] : v >= 0.2 ? ['🟠', 'Rendah'] : ['🔴', 'Sangat rendah']);
   // pemain yang sudah menolak klub ini baru bisa didekati lagi musim depan
   const refusedBy = (c, pid) => !!(save.refused && (save.refused[pid] || []).includes(c.id));
+  // catatan bursa transfer jendela ini (untuk tabel yang bisa diurutkan)
+  function logTransfer(k, c, p, v) {
+    (save.transfers = save.transfers || []).unshift({ k, c: c.id, p: p.id, v: r2(v), a: p.age, t: p.tier });
+  }
   // pemain yang baru dijual klub ini di jendela yang sama tidak bisa dibeli kembali (mencegah rugi)
   const soldByMe = (c, pid) => !!(save.soldBy && save.soldBy[pid] === c.id);
   function buy(c, pid, force) {
@@ -653,7 +657,7 @@ const League = (() => {
     if (!force && Math.random() >= willChance(c, p)) {
       save.refused = save.refused || {};
       (save.refused[pid] = save.refused[pid] || []).push(c.id);
-      if (c.id === save.user || TV[p.tier] >= TV.A) save.news.unshift(`${p.name} (${p.tier}) menolak bergabung dengan ${club(c.id).name}`);
+      if (c.id === save.user || TV[p.tier] >= TV.A) { save.news.unshift(`${p.name} (${p.tier}) menolak bergabung dengan ${club(c.id).name}`); logTransfer('refuse', c, p, price(p)); }
       return 'refused';
     }
     c.money = r2(c.money - price(p)); p.club = c.id; c.roster.push(pid);
@@ -661,6 +665,7 @@ const League = (() => {
     addLedger(c.id, `Beli ${p.name}`, -price(p));
     if (c.lineup && NUMS.some(n => !c.lineup[n])) fillEmptySlots(c); // posisi inti kosong (mis. pemain pensiun) langsung diisi
     save.news.unshift(`${club(c.id).name} membeli ${p.name} (${p.tier}) seharga ${fmtM(price(p))}`);
+    logTransfer('buy', c, p, price(p));
     return true;
   }
   function canSell(c, pid) {
@@ -678,6 +683,7 @@ const League = (() => {
     (save.soldBy = save.soldBy || {})[pid] = c.id;
     addLedger(c.id, `Jual ${p.name}`, sellPrice(p));
     save.news.unshift(`${club(c.id).name} menjual ${p.name} (${p.tier}) ke toko seharga ${fmtM(sellPrice(p))}`);
+    logTransfer('sell', c, p, sellPrice(p));
     return true;
   }
   // Transfer klub komputer (tidak selalu terjadi; ada unsur acak):
@@ -761,13 +767,14 @@ const League = (() => {
   }
   // Tutup jendela transfer: klub komputer bertransaksi, musim dimulai
   function closeWindow() {
-    const me = club(save.user);
-    if (squadIssues(me).length) return;
-    save.news = save.news.filter(n => n.startsWith(me.name)).slice(0, 20);
+    const me = save.user ? club(save.user) : null;
+    if (me && squadIssues(me).length) return;
+    save.news = me ? save.news.filter(n => n.startsWith(me.name)).slice(0, 20) : [];
+    save.transfers = (save.transfers || []).filter(t => me && t.c === me.id);
     for (const c of shuffle(save.clubs.filter(x => x.id !== save.user))) aiTransfers(c);
     save.window = false;
     persist();
-    tab = 'shop';
+    tab = save.user ? 'shop' : 'table';
     showHub();
   }
 
@@ -879,19 +886,27 @@ const League = (() => {
     pickMode();
   }
 
+  // karier baru 2 divisi (Main Sendiri: user = klub pilihan; Liga Komputer: user = null)
+  function newDivSave(user, mode, difficulty) {
+    const mk = (c, div) => ({ ...c, div, squad: { ...SQUADS[c.id] }, tiers: { ...TIERS[c.id] }, traits: JSON.parse(JSON.stringify(TRAIT_DATA[c.id] || {})), form: 0 });
+    return { v: 1, mode, divMode: true, user, difficulty, clubs: [...CLUBS.map(c => mk(c, 1)), ...CLUBS2.map(c => mk(c, 2))], history: [] };
+  }
+
   // Awal mode liga: Main Sendiri atau Liga Komputer
   function pickMode() {
     showModal(`
       <h2>Mode Liga</h2>
-      <p>Musim ${seasonName(START_YEAR)} · 16 tim · liga kandang-tandang + piala</p>
+      <p>Musim ${seasonName(START_YEAR)} · 32 tim · Premiere & Championship, Piala, UCL & UEL</p>
       <div class="menu-list">
         <button class="menu-btn" id="mSolo"><span>🎮</span><b>Main Sendiri</b><small>Pilih 1 tim & mainkan pertandingannya</small></button>
-        <button class="menu-btn" id="mCpu"><span>🤖</span><b>Liga Komputer</b><small>Tonton semua pertandingan komputer vs komputer (Hard)</small></button>
+        <button class="menu-btn" id="mCpu"><span>🤖</span><b>Liga Komputer</b><small>Jadi penonton: simulasikan per babak (hasil instan) & lihat statistiknya</small></button>
       </div>
       <div class="btns"><button class="btn ghost" id="btnModeBack">← Kembali</button></div>`);
     el('mSolo').onclick = () => pickTeam();
     el('mCpu').onclick = () => {
-      save = { v: 1, mode: 'cpu', user: null, difficulty: 'hard', clubs: CLUBS.map(c => ({ ...c, squad: { ...SQUADS[c.id] }, tiers: { ...TIERS[c.id] }, traits: JSON.parse(JSON.stringify(TRAIT_DATA[c.id] || {})), form: 0 })), history: [] };
+      // mode penonton: 32 klub komputer, 2 divisi, pasar transfer, umur, UCL/UEL — semua laga hasil instan
+      save = newDivSave(null, 'cpu', 'hard');
+      initMarket();
       newSeason(START_YEAR);
       persist();
       hideModal();
@@ -931,8 +946,7 @@ const League = (() => {
     });
     document.querySelectorAll('[data-club]').forEach(b => {
       b.onclick = () => {
-        const mk = (c, div) => ({ ...c, div, squad: { ...SQUADS[c.id] }, tiers: { ...TIERS[c.id] }, traits: JSON.parse(JSON.stringify(TRAIT_DATA[c.id] || {})), form: 0 });
-        save = { v: 1, mode: 'solo', divMode: true, user: b.dataset.club, difficulty: lvl, clubs: [...CLUBS.map(c => mk(c, 1)), ...CLUBS2.map(c => mk(c, 2))], history: [] };
+        save = newDivSave(b.dataset.club, 'solo', lvl);
         initMarket();
         newSeason(START_YEAR);
         persist();
@@ -1240,30 +1254,25 @@ const League = (() => {
     done();
   }
 
-  // Liga Komputer: tonton satu pertandingan (Hard vs Hard, kecepatan normal)
-  function watchMatch(i) {
-    const ev = currentEvent(), m = ev.matches[i];
-    if (!m || m.played) return;
-    startMatch({
-      ...kits(m),
-      bots: ['home', 'away'],
-      knockout: isKO(ev),
-      level: 'hard',
-      speed: 1,
-      label: eventTitle(ev),
-      onEnd: (hs, as, events, ratings) => recordEngineResult(ev, m, hs, as, events, ratings, () => {
-        if (ev.matches.every(x => x.played)) finishEvent();
-        else { persist(); tab = 'fixtures'; viewEvent = save.next; showHub(); }
-      }),
-    });
-  }
-
-  // Selesaikan event: undi pertandingan lain, maju ke event berikutnya
-  function finishEvent() {
+  // undi semua laga yang belum dimainkan di babak ini, lalu maju ke babak berikutnya
+  function advanceEvent() {
     const ev = currentEvent();
     for (const m of ev.matches) if (!m.played) { const [hs, as] = simScore(m.h, m.a); setResult(ev, m, hs, as); }
     viewEvent = save.next;
     save.next++;
+    return ev;
+  }
+  // Liga Komputer: simulasikan semua babak tersisa sampai akhir musim
+  function simToEnd() {
+    let ev = null;
+    while (save.next < save.events.length) ev = advanceEvent();
+    persist();
+    tab = 'table';
+    showHub();
+    if (ev) endSeason();
+  }
+  function finishEvent() {
+    const ev = advanceEvent();
     persist();
     tab = ev.type === 'cup' ? 'cup' : isEuro(ev.type) ? ev.type : ev.type === 'po' ? 'table' : 'fixtures';
     if (ev.type === 'po') divView = 2;
@@ -1280,9 +1289,9 @@ const League = (() => {
     const others = dev.filter(x => x.club && x.club !== save.user && (x.to === 'S' || x.from === 'S' || x.reborn)).slice(0, 10);
     const shopUp = dev.filter(x => !x.club && up(x)).length, shopDown = dev.filter(x => !x.club && !up(x)).length;
     return `<h4 class="aw-h">🧬 Perkembangan Pemain</h4><div class="dev-box">
-      <div class="dev-sub">${h(club(save.user).name)}</div>
-      ${mine.length ? mine.map(line).join('') : '<div class="muted">Tidak ada pemainmu yang berubah tier.</div>'}
-      ${others.length ? `<div class="dev-sub">Sorotan klub lain</div>${others.map(line).join('')}` : ''}
+      ${save.user ? `<div class="dev-sub">${h(club(save.user).name)}</div>
+      ${mine.length ? mine.map(line).join('') : '<div class="muted">Tidak ada pemainmu yang berubah tier.</div>'}` : ''}
+      ${others.length ? `<div class="dev-sub">${save.user ? 'Sorotan klub lain' : 'Sorotan'}</div>${others.map(line).join('')}` : ''}
       <div class="muted dev-shop">Toko: ${shopUp} pemain naik tier, ${shopDown} turun tier.</div></div>`;
   }
 
@@ -1346,11 +1355,11 @@ const League = (() => {
         for (const cid of entry.promo.down) club(cid).div = 2;
         for (const cid of entry.promo.up) club(cid).div = 1;
       }
-      const me = club(save.user), inc = me.income;
+      const inc = save.user ? club(save.user).income : {};
       // (total pendapatan dihitung setelah kompensasi pensiun di bawah)
       entry.prize = prize = { ...inc };
       // simpan statistik pemain musim ini (dilihat saat jendela transfer berikutnya)
-      save.lastStats = { season: seasonName(save.year), stats: clubPlayerStats(save.user) };
+      if (save.user) save.lastStats = { season: seasonName(save.year), stats: clubPlayerStats(save.user) };
       // statistik semua pemain (untuk tab Skuad saat jendela transfer)
       const all = {};
       for (const c of save.clubs) Object.assign(all, clubPlayerStats(c.id));
@@ -1379,8 +1388,8 @@ const League = (() => {
         fillEmptySlots(c);
         entry.retired.push({ name: p.name, c: c.id });
       }
-      const inc2 = club(save.user).income;
-      entry.prize = prize = { ...inc2, total: ['league', 'cup', 'match', 'ucl', 'uel', 'promo', 'retire'].reduce((a, k) => a + (inc2[k] || 0), 0), money: club(save.user).money };
+      const inc2 = save.user ? club(save.user).income : null;
+      if (inc2) entry.prize = prize = { ...inc2, total: ['league', 'cup', 'match', 'ucl', 'uel', 'promo', 'retire'].reduce((a, k) => a + (inc2[k] || 0), 0), money: club(save.user).money };
       // riwayat per pemain tiap musim (ringkas agar hemat localStorage)
       for (const p of Object.values(save.players)) {
         const b = before[p.id], x = all[p.id];
@@ -1429,6 +1438,7 @@ const League = (() => {
       if (isMarket()) {
         save.window = true; // jendela transfer pra-musim
         save.news = [];
+        save.transfers = [];
         save.soldBy = {};
         save.refused = {}; // pemain yang menolak bisa didekati lagi
         for (const c of save.clubs) c.income = { league: 0, cup: 0, match: 0, ucl: 0, uel: 0, promo: 0, retire: 0 };
@@ -1677,7 +1687,7 @@ const League = (() => {
       <header class="hub-head">
         <div class="hub-title">
           ${me ? `<span class="club-dot big" style="background:${me.color}"></span>` : '<span class="hub-ic">🤖</span>'}
-          <div><h1>${me ? h(me.name) : 'Liga Komputer'}</h1><small>${isDiv() && me ? DIV_NAME[me.div] : 'Liga Mini Eropa'} · Musim ${seasonName(save.year)}${me ? '' : ' · semua laga Hard vs Hard'}</small></div>
+          <div><h1>${me ? h(me.name) : 'Liga Komputer'}</h1><small>${isDiv() && me ? DIV_NAME[me.div] : 'Liga Mini Eropa'} · Musim ${seasonName(save.year)}${me ? '' : isMarket() ? ' · 👀 mode penonton' : ' · semua laga Hard vs Hard'}</small></div>
           ${me && isMarket() ? `<div class="money">💰 ${fmtM(me.money)}</div>` : ''}
         </div>
         <div class="hub-actions">
@@ -1689,13 +1699,12 @@ const League = (() => {
       </header>
       <section class="next-card">${isCpu() ? cpuCard(ev) : isMarket() && save.window ? windowCard() : nextCard(ev, um)}</section>
       <nav class="tabs">
-        ${[...(isMarket() ? [['my', 'Skuad Saya'], ['shop', 'Toko Pemain']] : []), ['table', 'Klasemen'], ['fixtures', 'Jadwal & Hasil'], ['stats', 'Statistik Pemain'], ['squads', 'Skuad'], ['cup', 'Piala'], ...(isDiv() ? [['ucl', 'UCL'], ['uel', 'UEL']] : []), ['history', 'Juara & Penghargaan'], ['rank', '🏅 Ranking Klub'], ...(isMarket() ? [['prank', '🎖️ Ranking Pemain'], ['hof', '🏛️ Hall of Fame'], ['find', '🔍 Cari Pemain']] : [])]
+        ${[...(isMarket() ? [...(save.user ? [['my', 'Skuad Saya']] : []), ['shop', 'Toko Pemain']] : []), ['table', 'Klasemen'], ['fixtures', 'Jadwal & Hasil'], ['stats', 'Statistik Pemain'], ['squads', 'Skuad'], ['cup', 'Piala'], ...(isDiv() ? [['ucl', 'UCL'], ['uel', 'UEL']] : []), ['history', 'Juara & Penghargaan'], ['rank', '🏅 Ranking Klub'], ...(isMarket() ? [['prank', '🎖️ Ranking Pemain'], ['hof', '🏛️ Hall of Fame'], ['find', '🔍 Cari Pemain']] : [])]
           .map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}
       </nav>
       <section class="tab-body">${tabBody()}</section>`;
     el('hubMenu').onclick = () => showMainMenu();
     if (el('hubLevel')) el('hubLevel').onchange = e => { save.difficulty = e.target.value; persist(); };
-    hub.querySelectorAll('[data-watch]').forEach(b => { b.onclick = () => watchMatch(+b.dataset.watch); });
     hub.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; showHub(); }; });
     hub.querySelectorAll('[data-play]').forEach(b => { b.onclick = () => playUserMatch(b.dataset.play); });
     // pasar: atur susunan inti, beli, jual, filter toko, tutup jendela
@@ -1722,6 +1731,12 @@ const League = (() => {
     hub.querySelectorAll('[data-fage]').forEach(b => { b.onclick = () => { shopAge = b.dataset.fage; showHub(); }; });
     hub.querySelectorAll('[data-pinfo]').forEach(b => { b.onclick = () => showPlayer(b.dataset.pinfo); });
     hub.querySelectorAll('[data-hof]').forEach(c => { c.onclick = () => showHofModal(+c.dataset.hof); });
+    hub.querySelectorAll('[data-trsort]').forEach(b => { b.onclick = () => {
+      const k = b.dataset.trsort;
+      if (trSort === k) trAsc = !trAsc; else { trSort = k; trAsc = k !== 'v'; } // nilai: terbesar dulu; tim & umur: A–Z / termuda dulu
+      showHub();
+    }; });
+    hub.querySelectorAll('[data-trkind]').forEach(b => { b.onclick = () => { trKind = b.dataset.trkind; showHub(); }; });
     hub.querySelectorAll('[data-psort]').forEach(b => { b.onclick = () => {
       if (pSort === b.dataset.psort) pAsc = !pAsc; else { pSort = b.dataset.psort; pAsc = false; }
       showHub();
@@ -1752,6 +1767,7 @@ const League = (() => {
     hub.querySelectorAll('[data-scomp]').forEach(b => { b.onclick = () => { statComp = b.dataset.scomp; showHub(); }; });
     if (el('btnAutoLineup')) el('btnAutoLineup').onclick = () => { autoLineup(club(save.user)); persist(); showHub(); };
     if (el('btnCloseWindow')) el('btnCloseWindow').onclick = () => closeWindow();
+    if (el('btnSimAll')) el('btnSimAll').onclick = () => { if (confirm('Simulasikan semua babak tersisa sampai akhir musim?')) simToEnd(); };
     const sim = el('btnSimEvent');
     if (sim) sim.onclick = () => finishEvent();
     const prev = el('evPrev'), next = el('evNext');
@@ -2112,28 +2128,51 @@ const League = (() => {
         </tbody></table></div>${hits.length > FIND_MAX ? `<p class="muted sq-note">Menampilkan ${FIND_MAX} dari ${hits.length} hasil, ketik lebih spesifik.</p>` : ''}`}`;
   }
 
+  // Bursa transfer: tabel yang bisa difilter (beli/jual/menolak) & diurutkan (nilai, nama tim, umur)
+  let trSort = 'v', trAsc = false, trKind = 'all';
+  const TR_KIND = { buy: ['🟢', 'Membeli'], sell: ['🟠', 'Menjual'], refuse: ['🔴', 'Ditolak'] };
+  function transferBoard() {
+    const all = save.transfers || [];
+    if (!all.length) return save.news.length ? `<h4 class="aw-h">📰 Berita Transfer</h4><div class="news">${save.news.slice(0, 40).map(n => `<div>📰 ${h(n)}</div>`).join('')}</div>` : '';
+    const cnt = k => all.filter(t => k === 'all' || t.k === k).length;
+    const rows = all.filter(t => trKind === 'all' || t.k === trKind).filter(t => P(t.p));
+    const key = { v: t => t.v, club: t => club(t.c).name, age: t => t.a }[trSort];
+    const dir = trAsc ? 1 : -1;
+    rows.sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * dir || b.v - a.v; });
+    const th = (k, n) => `<th class="sortable${trSort === k ? ' on' : ''}" data-trsort="${k}">${n}${trSort === k ? (trAsc ? ' ▲' : ' ▼') : ''}</th>`;
+    const spent = all.filter(t => t.k === 'buy').reduce((a, t) => a + t.v, 0);
+    return `<div class="tr-board"><div class="tr-head"><h4 class="aw-h">📰 Bursa Transfer · ${seasonName(save.year)}</h4>
+        <span class="muted">${cnt('buy')} pembelian · ${cnt('sell')} penjualan · ${cnt('refuse')} ditolak · total belanja ${fmtM(spent)}</span></div>
+      <div class="seg">${[['all', 'Semua'], ['buy', '🟢 Beli'], ['sell', '🟠 Jual'], ['refuse', '🔴 Ditolak']].map(([k, n]) => `<button type="button" data-trkind="${k}" class="${trKind === k ? 'on' : ''}">${n} <small>${cnt(k)}</small></button>`).join('')}</div>
+      <div class="tbl-wrap"><table class="tbl rank-tbl tr-tbl"><thead><tr>${th('club', 'Tim')}<th>Aksi</th><th class="l">Pemain</th><th>Posisi</th>${th('age', 'Umur')}<th>Tier</th>${th('v', 'Nilai')}</tr></thead>
+        <tbody>${rows.map(t => { const p = P(t.p);
+          return `<tr class="${isMe(t.c) ? 'me-row' : ''}"><td class="l">${badge(t.c)} ${h(club(t.c).name)}</td><td><span class="tr-k k-${t.k}">${TR_KIND[t.k].join(' ')}</span></td>
+            <td class="l">${pLink(p)} ${traitIcons(p)}</td><td>${ROLE_SHORT[p.role]}</td><td>${ageCell({ age: t.a })}</td><td>${tierBadge(t.t)}</td><td><b>${fmtM(t.v)}</b></td></tr>`; }).join('')
+          || '<tr><td colspan="7" class="muted">Tidak ada transaksi.</td></tr>'}</tbody></table></div></div>`;
+  }
+
   function shopTab() {
-    const c = club(save.user);
+    const c = save.user ? club(save.user) : null;
     const list = freeAgents().filter(p => (shopRole === 'all' || p.role === shopRole) && (shopTier === 'all' || p.tier === shopTier) && AGE_FILTER[shopAge](p.age) && (!shopQuery || norm(p.name).includes(norm(shopQuery))))
       .sort((a, b) => price(b) - price(a) || a.name.localeCompare(b.name));
-    const why = p => !save.window ? 'Jendela transfer tutup' : soldByMe(c, p.id) ? 'Baru kamu jual (tidak bisa dibeli lagi di jendela ini)'
+    const why = p => !c ? '' : !save.window ? 'Jendela transfer tutup' : soldByMe(c, p.id) ? 'Baru kamu jual (tidak bisa dibeli lagi di jendela ini)'
       : refusedBy(c, p.id) ? 'Menolak klubmu (coba lagi musim depan)'
       : c.roster.length >= MARKET.MAX_SQUAD ? 'Skuad penuh (10)' : c.money + 1e-9 < price(p) ? 'Uang tidak cukup' : '';
     const filt = (key, cur, items) => `<div class="seg">${items.map(([v, n]) => `<button type="button" data-${key}="${v}" class="${cur === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
-    return `<div class="shop-head">
-        <span>💰 <b>${fmtM(c.money)}</b> · Skuad ${c.roster.length}/${MARKET.MAX_SQUAD}${save.window ? '' : ' · 🔒 jendela transfer tutup'}</span>
+    return `${!c ? transferBoard() : ''}<div class="shop-head">
+        ${c ? `<span>💰 <b>${fmtM(c.money)}</b> · Skuad ${c.roster.length}/${MARKET.MAX_SQUAD}${save.window ? '' : ' · 🔒 jendela transfer tutup'}</span>` : '<span>👀 Pemain tanpa klub (bisa dibeli klub komputer)</span>'}
         ${filt('frole', shopRole, [['all', 'Semua'], ['GK', 'Kiper'], ['DF', 'Bek'], ['MF', 'Gelandang'], ['FW', 'Penyerang']])}
         ${filt('ftier', shopTier, [['all', 'Semua tier'], ['S', 'S'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']])}
         ${filt('fage', shopAge, [['all', 'Semua umur'], ['u21', '≤21'], ['mid', '22–29'], ['old', '30+']])}
         <input type="search" id="shopSearch" class="shop-search" placeholder="🔍 Cari pemain…" value="${h(shopQuery)}" autocomplete="off">
       </div>
-      <div class="tbl-wrap"><table class="tbl shop-tbl"><thead><tr><th class="l">Pemain</th><th>Posisi</th><th>Umur</th><th>Tier</th><th>Tem</th><th>Ope</th><th>Ber</th><th>Kon</th><th>Kip</th><th>Harga</th>${isDiv() ? '<th title="Minat bergabung dengan klubmu">Minat</th>' : ''}<th></th></tr></thead><tbody>
+      <div class="tbl-wrap"><table class="tbl shop-tbl"><thead><tr><th class="l">Pemain</th><th>Posisi</th><th>Umur</th><th>Tier</th><th>Tem</th><th>Ope</th><th>Ber</th><th>Kon</th><th>Kip</th><th>Harga</th>${isDiv() && c ? '<th title="Minat bergabung dengan klubmu">Minat</th>' : ''}${c ? '<th></th>' : ''}</tr></thead><tbody>
       ${list.map(p => `<tr><td class="l">${pLink(p)} ${traitIcons(p)}</td><td>${ROLE_SHORT[p.role]}</td><td>${ageCell(p)}</td><td>${tierBadge(p.tier)}</td>${attrCells(p)}
-        <td><b>${fmtM(price(p))}</b></td>${isDiv() ? `<td title="${willLabel(willChance(c, p))[1]}">${willLabel(willChance(c, p))[0]}</td>` : ''}
-        <td>${why(p) ? `<small class="muted">${why(p)}</small>` : `<button class="btn sm primary" data-buy="${p.id}">Beli</button>`}</td></tr>`).join('')}
+        <td><b>${fmtM(price(p))}</b></td>${isDiv() && c ? `<td title="${willLabel(willChance(c, p))[1]}">${willLabel(willChance(c, p))[0]}</td>` : ''}
+        ${c ? `<td>${why(p) ? `<small class="muted">${why(p)}</small>` : `<button class="btn sm primary" data-buy="${p.id}">Beli</button>`}</td>` : ''}</tr>`).join('')}
       </tbody></table></div>
-      <p class="muted sq-note">${list.length} pemain tersedia. Harga dipengaruhi tier, ciri, umur & bakat (pemain muda berbakat lebih mahal). Harga jual kembali ke toko hanya ${MARKET.SELL_RATE * 100}% dari harga toko.${isDiv() ? ` Minat (🟢 tinggi · 🟡 sedang · 🟠 rendah · 🔴 sangat rendah): pemain bagus enggan ke Championship, pemain S lebih memilih klub Premiere yang meraih trofi dalam 2 musim terakhir. Pemain yang menolak bisa dicoba lagi musim depan.` : ''}</p>
-      ${save.news.length ? `<h4 class="aw-h">Berita Transfer</h4><div class="news">${save.news.slice(0, 40).map(n => `<div>📰 ${h(n)}</div>`).join('')}</div>` : ''}`;
+      <p class="muted sq-note">${list.length} pemain tersedia. Harga dipengaruhi tier, ciri, umur & bakat (pemain muda berbakat lebih mahal). Harga jual kembali ke toko hanya ${MARKET.SELL_RATE * 100}% dari harga toko.${isDiv() && c ? ` Minat (🟢 tinggi · 🟡 sedang · 🟠 rendah · 🔴 sangat rendah): pemain bagus enggan ke Championship, pemain S lebih memilih klub Premiere yang meraih trofi dalam 2 musim terakhir. Pemain yang menolak bisa dicoba lagi musim depan.` : ''}</p>
+      ${c ? transferBoard() : ''}`;
   }
 
   // keterangan sistem laga (1 leg / 2 leg / grup)
@@ -2173,21 +2212,21 @@ const League = (() => {
   // Liga Komputer: daftar laga di babak ini, klik untuk menonton (harus ditonton semua)
   function cpuCard(ev) {
     if (!ev) return `<div class="nc-title">Musim selesai</div>
-      <button class="btn primary" onclick="League.endSeason()">Lihat ringkasan musim</button>`;
-    const done = ev.matches.filter(m => m.played).length;
-    return `<div class="nc-title">${eventTitle(ev)} · ${done}/${ev.matches.length} ditonton</div>
-      <p class="nc-sub">Klik pertandingan untuk menonton komputer vs komputer. Babak selesai setelah semua laga ditonton.${ev.type === 'cup' ? ' Imbang = adu penalti.' : ''}</p>
-      <div class="cpu-list">${ev.matches.map((m, i) => `
-        <div class="cpu-m${m.played ? ' done' : ''}">
-          <span class="fx-h">${h(club(m.h).name)} ${badge(m.h)}</span>
-          <span class="fx-s">${m.played ? `${m.hs} - ${m.as}${m.ph != null ? `<small> (${m.ph}-${m.pa} p)</small>` : ''}` : 'vs'}</span>
-          <span class="fx-a">${badge(m.a)} ${h(club(m.a).name)}</span>
-          ${m.played ? '<span class="cpu-ok">✓</span>' : `<button class="btn primary sm" data-watch="${i}">▶ Tonton</button>`}
-        </div>`).join('')}</div>`;
+      <button class="btn primary" id="btnSeasonEnd" onclick="League.endSeason()">Lihat ringkasan musim</button>`;
+    // mode penonton: satu tombol per babak, hasil instan
+    if (isMarket() && save.window) return `<div class="nc-title">Jendela Transfer · Pra-musim ${seasonName(save.year)}</div>
+        <p class="nc-sub">👀 Mode penonton. Klub komputer akan membeli & menjual pemain saat musim dimulai. Lihat Toko Pemain, Skuad, atau Cari Pemain sambil menunggu.</p>
+        <div class="nc-actions"><button class="btn primary" id="btnCloseWindow">✅ Mulai Musim ${seasonName(save.year)}</button></div>`;
+    const left = save.events.length - save.next;
+    return `<div class="nc-title">${eventTitle(ev)}</div>
+      <p class="nc-sub">👀 Mode penonton · ${ev.matches.length ? `${ev.matches.length} laga` : 'pasangan diundi saat babak dimulai'} · sisa ${left} babak musim ini. Semua laga hasil instan.</p>
+      <div class="nc-actions"><button class="btn primary" id="btnSimEvent">⏭ Simulasikan Babak Ini</button>
+        <button class="btn ghost" id="btnSimAll">⏩ Sampai Akhir Musim</button></div>`;
   }
 
   function tabBody() {
     if ((tab === 'my' || tab === 'shop' || tab === 'find') && !isMarket()) tab = 'table';
+    if (tab === 'my' && !save.user) tab = 'table';
     if (tab === 'my') return myTab();
     if (tab === 'find') return findTab();
     if (tab === 'rank') return rankTab();
