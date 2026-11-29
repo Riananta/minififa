@@ -1673,7 +1673,8 @@ const League = (() => {
   }
 
   const badge = id => `<span class="club-dot" style="background:${club(id).color}"></span>`;
-  const nameCell = id => `${badge(id)}<span class="${isMe(id) ? 'me' : ''}">${h(club(id).name)}</span>`;
+  const nameCell = id => `${badge(id)}<span class="clink ${isMe(id) ? 'me' : ''}" data-cinfo="${id}">${h(club(id).name)}</span>`;
+  const clubLink = id => `<span class="clink" data-cinfo="${id}">${h(club(id).name)}</span>`;
 
   function showHub() {
     stopMatch();
@@ -1960,7 +1961,7 @@ const League = (() => {
     const rows = playerHonours().filter(r => r.m > 0 && (!q || norm(r.p.name).includes(q)))
       .sort((a, b) => dir * (b[pSort] - a[pSort]) || b.total - a.total || b.awards - a.awards || b.g - a.g || a.p.name.localeCompare(b.p.name));
     const cell = (r, k) => `<td>${r[k] ? `<b>${r[k]}</b>` : '<span class="muted">0</span>'}</td>`;
-    const where = p => p.club ? `${badge(p.club)} ${h(club(p.club).name)}` : '<span class="muted">🛒 Toko</span>';
+    const where = p => p.club ? `${badge(p.club)} ${clubLink(p.club)}` : '<span class="muted">🛒 Toko</span>';
     return `<div class="shop-head"><input type="search" id="prankSearch" class="shop-search" placeholder="🔍 Cari pemain…" value="${h(pQuery)}" autocomplete="off"></div>
       <p class="muted sq-note">Trofi tim dihitung bila pemain ada di klub juara dan bermain minimal 1 laga musim itu. Gol, assist & main = total karier (semua kompetisi).
         Prestasi tetap tercatat walau pemain pensiun dan kembali ke umur 17. Tercatat sejak musim yang selesai setelah fitur riwayat pemain aktif. Klik judul kolom untuk mengurutkan.</p>
@@ -2010,7 +2011,7 @@ const League = (() => {
   }
   function hofTab() {
     const hist = save.history, D = isDiv();
-    const cl = id => `${badge(id)} <b class="${isMe(id) ? 'me' : ''}">${h(club(id).name)}</b>`;
+    const cl = id => `${badge(id)} <b class="clink ${isMe(id) ? 'me' : ''}" data-cinfo="${id}">${h(club(id).name)}</b>`;
     const pl = (p, c) => `${pLink(p)}${c ? ` <small class="muted">(${h(club(c).name)})</small>` : ''}`;
     const cats = [];
     const add = (group, icon, name, rule, items) => cats.push({ group, icon, name, rule, items });
@@ -2116,7 +2117,7 @@ const League = (() => {
     const all = Object.values(save.players);
     const hits = q ? all.filter(p => norm(p.name).includes(q))
       .sort((a, b) => TV[b.tier] - TV[a.tier] || a.name.localeCompare(b.name)) : [];
-    const where = p => p.club ? `${badge(p.club)} <span class="${isMe(p.club) ? 'me' : ''}">${h(club(p.club).name)}</span>${isDiv() ? ` <small class="muted">${DIV_NAME[club(p.club).div]}</small>` : ''}`
+    const where = p => p.club ? `${badge(p.club)} <span class="clink ${isMe(p.club) ? 'me' : ''}" data-cinfo="${p.club}">${h(club(p.club).name)}</span>${isDiv() ? ` <small class="muted">${DIV_NAME[club(p.club).div]}</small>` : ''}`
       : '<span class="muted">🛒 Toko Pemain</span>';
     return `<div class="shop-head"><input type="search" id="findSearch" class="shop-search" placeholder="🔍 Ketik nama pemain (semua klub & toko)…" value="${h(findQuery)}" autocomplete="off">
         <span class="muted">${all.length} pemain terdaftar</span></div>
@@ -2146,7 +2147,7 @@ const League = (() => {
       <div class="seg">${[['all', 'Semua'], ['buy', '🟢 Beli'], ['sell', '🟠 Jual'], ['refuse', '🔴 Ditolak']].map(([k, n]) => `<button type="button" data-trkind="${k}" class="${trKind === k ? 'on' : ''}">${n} <small>${cnt(k)}</small></button>`).join('')}</div>
       <div class="tbl-wrap"><table class="tbl rank-tbl tr-tbl"><thead><tr>${th('club', 'Tim')}<th>Aksi</th><th class="l">Pemain</th><th>Posisi</th>${th('age', 'Umur')}<th>Tier</th>${th('v', 'Nilai')}</tr></thead>
         <tbody>${rows.map(t => { const p = P(t.p);
-          return `<tr class="${isMe(t.c) ? 'me-row' : ''}"><td class="l">${badge(t.c)} ${h(club(t.c).name)}</td><td><span class="tr-k k-${t.k}">${TR_KIND[t.k].join(' ')}</span></td>
+          return `<tr class="${isMe(t.c) ? 'me-row' : ''}"><td class="l">${badge(t.c)} ${clubLink(t.c)}</td><td><span class="tr-k k-${t.k}">${TR_KIND[t.k].join(' ')}</span></td>
             <td class="l">${pLink(p)} ${traitIcons(p)}</td><td>${ROLE_SHORT[p.role]}</td><td>${ageCell({ age: t.a })}</td><td>${tierBadge(t.t)}</td><td><b>${fmtM(t.v)}</b></td></tr>`; }).join('')
           || '<tr><td colspan="7" class="muted">Tidak ada transaksi.</td></tr>'}</tbody></table></div></div>`;
   }
@@ -2224,6 +2225,63 @@ const League = (() => {
         <button class="btn ghost" id="btnSimAll">⏩ Sampai Akhir Musim</button></div>`;
   }
 
+  // statistik pemain (Main, Gol, Assist, Rating) semua kompetisi; saat jendela transfer = musim lalu
+  function squadStats(clubs) {
+    let label = '', st = {};
+    if (isMarket()) {
+      if (save.window && save.lastStatsAll) { label = `Musim ${save.lastStatsAll.season}`; st = save.lastStatsAll.stats; }
+      else if (!save.window) { label = `Musim ${seasonName(save.year)}`; for (const c of clubs) Object.assign(st, clubPlayerStats(c.id)); }
+      else label = 'Musim ini (belum ada laga)';
+    }
+    return { label, st };
+  }
+  // satu kartu skuad: pemain inti (+ cadangan), tier, atribut, statistik
+  function squadCard(c, st) {
+    const M = isMarket();
+    const grade = v => v >= 4 ? 'S+' : v >= 3 ? 'S' : v >= 2 ? 'A' : v >= 1 ? 'B' : v >= 0 ? 'C' : 'D';
+    const cell = (v, key) => `<td><span class="ag g${grade(v).replace('+', 'p')}" title="${key}">${grade(v)}</span></td>`;
+    const stH = M ? '<th class="st-h" title="Jumlah main">Main</th><th class="st-h">Gol</th><th class="st-h">Ast</th><th class="st-h" title="Rata-rata rating">Rating</th>' : '';
+    return `<div class="sq ${isMe(c.id) ? 'me-row' : ''}">
+      <div class="sq-head">${badge(c.id)}<b class="clink" data-cinfo="${c.id}">${h(c.name)}</b>${M ? `<small class="muted">💰 ${fmtM(c.money)}</small>` : ''}<small title="Dari tier 6 pemain inti">${stars(lineupStrength(c.id))}</small></div>
+      <table class="tbl sq-tbl"><thead><tr><th class="l">Pemain</th>${M ? '<th>Umur</th>' : ''}<th>Tier</th><th>Tem</th><th>Ope</th><th>Ber</th><th>Kon</th><th>Kip</th>${stH}</tr></thead><tbody>
+      ${NUMS.map(n => { const ps = pseudo(c.id, n), tr = (c.traits || {})[n] || [];
+        return `<tr><td class="l"><small class="muted">${ROLE_ID[ps.role].slice(0, 3)}</small> ${M && P(c.lineup[n]) ? pLink(P(c.lineup[n])) : h(pname(c.id, n))} ${tr.map(t => TRAITS[t].icon).join('')}</td>
+          ${M && P(c.lineup[n]) ? `<td>${ageCell(P(c.lineup[n]))}</td>` : M ? '<td></td>' : ''}<td><span class="tier-b t${ps.tier}">${ps.tier}</span></td>
+          ${['sht', 'pas', 'def', 'ctl'].map(a => cell(attr(ps, a), a)).join('')}${ps.role === 'GK' ? cell(attr(ps, 'kep'), 'kep') : '<td class="muted">-</td>'}${M ? statCells(st[c.lineup[n]]) : ''}</tr>`; }).join('')}
+      ${M ? c.roster.filter(id => !NUMS.some(n => c.lineup[n] === id)).map(P).map(p => `<tr class="bench-row"><td class="l"><small class="muted">Cad</small> ${pLink(p)} ${traitIcons(p)} <small class="muted">${ROLE_SHORT[p.role]}</small></td>
+          <td>${ageCell(p)}</td><td>${tierBadge(p.tier)}</td>${attrCells(p)}${statCells(st[p.id])}</tr>`).join('') : ''}
+      </tbody></table></div>`;
+  }
+  // modal klub: skuad + koleksi trofi
+  function showClub(cid) {
+    const c = club(cid);
+    if (!c) return;
+    const D = isDiv();
+    const kinds = [['league', '🏆', D ? 'Premiere' : 'Liga'], ...(D ? [['ch', '🥈', 'Championship']] : []), ['cup', '🥇', 'Piala'], ...(D ? [['ucl', '⭐', 'UCL'], ['uel', '🔶', 'UEL']] : [])];
+    const won = k => save.history.filter(x => x[k] === cid).map(x => x.season);
+    const total = kinds.reduce((a, [k]) => a + won(k).length, 0);
+    const ss = squadStats([c]);
+    showModal(`
+      <h2>${badge(cid)} ${h(c.name)}</h2>
+      <p class="muted">${D ? `${DIV_NAME[c.div]} · ` : ''}${stars(lineupStrength(cid))}${isMarket() ? ` · 💰 ${fmtM(c.money)} · nilai skuad ${fmtM(c.roster.reduce((a, id) => a + price(P(id)), 0))}` : ''}</p>
+      <div class="cl-trophies">${kinds.map(([k, ic, n]) => { const w = won(k);
+        return `<div class="cl-tr${w.length ? ' on' : ''}" title="${w.join(', ') || 'Belum pernah'}"><span>${ic}</span><b>${w.length}</b><small>${n}</small></div>`; }).join('')}
+        <div class="cl-tr total${total ? ' on' : ''}"><span>🏅</span><b>${total}</b><small>Total</small></div></div>
+      ${total ? `<div class="cl-seasons muted">${kinds.filter(([k]) => won(k).length).map(([k, ic, n]) => `${ic} ${n}: ${won(k).join(', ')}`).join(' · ')}</div>` : '<p class="muted">Belum ada trofi.</p>'}
+      ${isMarket() ? `<p class="muted sq-note">Statistik: ${h(ss.label)} (semua kompetisi). Klik nama pemain untuk profil.</p>` : ''}
+      <div class="cl-squad">${squadCard(c, ss.st)}</div>
+      <div class="btns"><button class="btn primary" id="btnClubOk">Tutup</button></div>`);
+    el('btnClubOk').onclick = () => hideModal();
+    document.querySelectorAll('#modal [data-pinfo]').forEach(b => { b.onclick = () => showPlayer(b.dataset.pinfo); });
+  }
+  // klik nama klub di mana saja (hub & modal) → modal klub
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-cinfo]');
+    if (!t || !save) return;
+    e.stopPropagation();
+    showClub(t.dataset.cinfo);
+  }, true);
+
   function tabBody() {
     if ((tab === 'my' || tab === 'shop' || tab === 'find') && !isMarket()) tab = 'table';
     if (tab === 'my' && !save.user) tab = 'table';
@@ -2252,9 +2310,9 @@ const League = (() => {
       const ev = save.events[viewEvent];
       const fxRow = m => `
         <div class="fx ${isMe(m.h) || isMe(m.a) ? 'me-row' : ''}">
-          <span class="fx-h">${h(club(m.h).name)} ${badge(m.h)}</span>
+          <span class="fx-h">${clubLink(m.h)} ${badge(m.h)}</span>
           <span class="fx-s">${m.played ? `${m.hs} - ${m.as}` : 'vs'}</span>
-          <span class="fx-a">${badge(m.a)} ${h(club(m.a).name)}</span>
+          <span class="fx-a">${badge(m.a)} ${clubLink(m.a)}</span>
           ${m.ph != null ? `<small class="fx-p">pen ${m.ph}-${m.pa}</small>` : ''}
           ${m.goals && m.goals.length ? `<small class="fx-g"><span>${m.goals.filter(g => g.c === m.h).map(g => goalLine(g, m)).join(', ')}</span><span>${m.goals.filter(g => g.c === m.a).map(g => goalLine(g, m)).join(', ')}</span></small>` : ''}
         </div>`;
@@ -2296,29 +2354,10 @@ const League = (() => {
     }
     if (tab === 'squads') {
       // tier, ciri & atribut setiap pemain; tim diurutkan dari yang terkuat
-      const grade = v => v >= 4 ? 'S+' : v >= 3 ? 'S' : v >= 2 ? 'A' : v >= 1 ? 'B' : v >= 0 ? 'C' : 'D';
-      const cell = (v, key) => `<td><span class="ag g${grade(v).replace('+', 'p')}" title="${key}">${grade(v)}</span></td>`;
       const clubs = save.clubs.filter(c => !isDiv() || c.div === curDivView()).sort((a, b) => lineupStrength(b.id) - lineupStrength(a.id));
-      // statistik pemain (Main, Gol, Assist, Rating) semua kompetisi; saat jendela transfer = musim lalu
-      const M = isMarket();
-      let stLabel = '', st = {};
-      if (M) {
-        if (save.window && save.lastStatsAll) { stLabel = `Musim ${save.lastStatsAll.season}`; st = save.lastStatsAll.stats; }
-        else if (!save.window) { stLabel = `Musim ${seasonName(save.year)}`; for (const c of clubs) Object.assign(st, clubPlayerStats(c.id)); }
-        else stLabel = 'Musim ini (belum ada laga)';
-      }
-      const stH = M ? '<th class="st-h" title="Jumlah main">Main</th><th class="st-h">Gol</th><th class="st-h">Ast</th><th class="st-h" title="Rata-rata rating">Rating</th>' : '';
-      return `${isDiv() ? divSeg() : ''}<p class="muted sq-note">Atribut: <b>Tem</b>bak · <b>Ope</b>r · <b>Ber</b>tahan · <b>Kon</b>trol · <b>Kip</b>er. Ciri: 🎯 Finisher · 🅿️ Pengumpan · 💨 Dribbler · 🧱 Tembok.${M ? ` Statistik: <b>${h(stLabel)}</b> (semua kompetisi).` : ''}</p>
-        <div class="sq-grid${M ? ' wide' : ''}">${clubs.map(c => `<div class="sq ${isMe(c.id) ? 'me-row' : ''}">
-          <div class="sq-head">${badge(c.id)}<b>${h(c.name)}</b>${isMarket() ? `<small class="muted">💰 ${fmtM(c.money)}</small>` : ''}<small title="Dari tier 6 pemain inti">${stars(lineupStrength(c.id))}</small></div>
-          <table class="tbl sq-tbl"><thead><tr><th class="l">Pemain</th>${isMarket() ? '<th>Umur</th>' : ''}<th>Tier</th><th>Tem</th><th>Ope</th><th>Ber</th><th>Kon</th><th>Kip</th>${stH}</tr></thead><tbody>
-          ${NUMS.map(n => { const ps = pseudo(c.id, n), tr = (c.traits || {})[n] || [];
-            return `<tr><td class="l"><small class="muted">${ROLE_ID[ps.role].slice(0, 3)}</small> ${isMarket() && P(c.lineup[n]) ? pLink(P(c.lineup[n])) : h(pname(c.id, n))} ${tr.map(t => TRAITS[t].icon).join('')}</td>
-              ${isMarket() && P(c.lineup[n]) ? `<td>${ageCell(P(c.lineup[n]))}</td>` : ''}<td><span class="tier-b t${ps.tier}">${ps.tier}</span></td>
-              ${['sht', 'pas', 'def', 'ctl'].map(a => cell(attr(ps, a), a)).join('')}${ps.role === 'GK' ? cell(attr(ps, 'kep'), 'kep') : '<td class="muted">-</td>'}${M ? statCells(st[c.lineup[n]]) : ''}</tr>`; }).join('')}
-          ${isMarket() ? c.roster.filter(id => !NUMS.some(n => c.lineup[n] === id)).map(P).map(p => `<tr class="bench-row"><td class="l"><small class="muted">Cad</small> ${pLink(p)} ${traitIcons(p)} <small class="muted">${ROLE_SHORT[p.role]}</small></td>
-              <td>${ageCell(p)}</td><td>${tierBadge(p.tier)}</td>${attrCells(p)}${statCells(st[p.id])}</tr>`).join('') : ''}
-          </tbody></table></div>`).join('')}</div>`;
+      const ss = squadStats(clubs), M = isMarket();
+      return `${isDiv() ? divSeg() : ''}<p class="muted sq-note">Atribut: <b>Tem</b>bak · <b>Ope</b>r · <b>Ber</b>tahan · <b>Kon</b>trol · <b>Kip</b>er. Ciri: 🎯 Finisher · 🅿️ Pengumpan · 💨 Dribbler · 🧱 Tembok.${M ? ` Statistik: <b>${h(ss.label)}</b> (semua kompetisi).` : ''} Klik nama klub untuk detail & trofi.</p>
+        <div class="sq-grid${M ? ' wide' : ''}">${clubs.map(c => squadCard(c, ss.st)).join('')}</div>`;
     }
     if (tab === 'cup') {
       return bracket('cup', cupRounds(), isDiv() ? 16 : 8);

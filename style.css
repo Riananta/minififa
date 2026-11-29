@@ -825,3 +825,18 @@ aside { display: grid; gap: 16px; }
 .tr-k.k-sell { background: rgba(245, 158, 11, .15); color: #fbbf24; }
 .tr-k.k-refuse { background: rgba(239, 68, 68, .15); color: #f87171; }
 .tr-tbl td, .tr-tbl th { white-space: nowrap; }
+
+/* nama klub bisa diklik → modal klub */
+.clink { cursor: pointer; }
+.clink:hover { color: #facc15; text-decoration: underline; }
+.cl-trophies { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
+.cl-tr { display: flex; flex-direction: column; align-items: center; min-width: 74px; padding: 8px 6px; border-radius: 10px; background: #0a1120; border: 1px solid var(--border); opacity: .55; }
+.cl-tr.on { opacity: 1; border-color: rgba(250, 204, 21, .5); }
+.cl-tr span { font-size: 22px; line-height: 1; }
+.cl-tr b { font-size: 20px; color: #facc15; }
+.cl-tr small { font-size: 11px; color: var(--muted); }
+.cl-tr.total { background: rgba(250, 204, 21, .08); }
+.cl-seasons { font-size: 12px; text-align: center; margin-bottom: 6px; }
+.cl-squad { text-align: left; overflow-x: auto; }
+.cl-squad .sq { margin: 0; }
+.modal:has(.cl-squad) { width: min(820px, 100%); }
