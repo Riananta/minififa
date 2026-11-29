@@ -2034,6 +2034,8 @@ const League = (() => {
     };
     add('Klub', '🏰', 'Dinasti', `Juara Premiere ${HOF.DYNASTY} musim beruntun.`, streaks('league', HOF.DYNASTY));
     if (D) add('Klub', '🌍', 'Penguasa Eropa', 'Hattrick UCL: juara UCL 3 musim beruntun.', streaks('ucl', 3));
+    if (D) add('Klub', '🔶', 'Raja Liga Eropa', 'Hattrick UEL: juara UEL 3 musim beruntun.', streaks('uel', 3));
+    add('Klub', '🥇', 'Spesialis Piala', 'Hattrick Piala: juara Piala 3 musim beruntun.', streaks('cup', 3));
     if (D) add('Klub', '🚀', 'Kisah Cinderella', 'Juara Premiere tepat semusim setelah promosi dari Championship.',
       hist.filter((x, i) => i > 0 && hist[i - 1].promo && hist[i - 1].promo.up.includes(x.league)).map(x => `${cl(x.league)} <small class="muted">${x.season}</small>`));
     add('Klub', '✨', 'Skuad Impian', 'Seluruh 6 pemain Dream Team musim itu berasal dari satu klub.',
