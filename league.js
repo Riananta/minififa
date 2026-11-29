@@ -645,6 +645,10 @@ const League = (() => {
   const willLabel = v => (v >= 0.85 ? ['🟢', 'Tinggi'] : v >= 0.5 ? ['🟡', 'Sedang'] : v >= 0.2 ? ['🟠', 'Rendah'] : ['🔴', 'Sangat rendah']);
   // pemain yang sudah menolak klub ini baru bisa didekati lagi musim depan
   const refusedBy = (c, pid) => !!(save.refused && (save.refused[pid] || []).includes(c.id));
+  // catatan bursa transfer jendela ini (untuk tabel yang bisa diurutkan)
+  function logTransfer(k, c, p, v) {
+    (save.transfers = save.transfers || []).unshift({ k, c: c.id, p: p.id, v: r2(v), a: p.age, t: p.tier });
+  }
   // pemain yang baru dijual klub ini di jendela yang sama tidak bisa dibeli kembali (mencegah rugi)
   const soldByMe = (c, pid) => !!(save.soldBy && save.soldBy[pid] === c.id);
   function buy(c, pid, force) {
@@ -653,7 +657,7 @@ const League = (() => {
     if (!force && Math.random() >= willChance(c, p)) {
       save.refused = save.refused || {};
       (save.refused[pid] = save.refused[pid] || []).push(c.id);
-      if (c.id === save.user || TV[p.tier] >= TV.A) save.news.unshift(`${p.name} (${p.tier}) menolak bergabung dengan ${club(c.id).name}`);
+      if (c.id === save.user || TV[p.tier] >= TV.A) { save.news.unshift(`${p.name} (${p.tier}) menolak bergabung dengan ${club(c.id).name}`); logTransfer('refuse', c, p, price(p)); }
       return 'refused';
     }
     c.money = r2(c.money - price(p)); p.club = c.id; c.roster.push(pid);
@@ -661,6 +665,7 @@ const League = (() => {
     addLedger(c.id, `Beli ${p.name}`, -price(p));
     if (c.lineup && NUMS.some(n => !c.lineup[n])) fillEmptySlots(c); // posisi inti kosong (mis. pemain pensiun) langsung diisi
     save.news.unshift(`${club(c.id).name} membeli ${p.name} (${p.tier}) seharga ${fmtM(price(p))}`);
+    logTransfer('buy', c, p, price(p));
     return true;
   }
   function canSell(c, pid) {
@@ -678,6 +683,7 @@ const League = (() => {
     (save.soldBy = save.soldBy || {})[pid] = c.id;
     addLedger(c.id, `Jual ${p.name}`, sellPrice(p));
     save.news.unshift(`${club(c.id).name} menjual ${p.name} (${p.tier}) ke toko seharga ${fmtM(sellPrice(p))}`);
+    logTransfer('sell', c, p, sellPrice(p));
     return true;
   }
   // Transfer klub komputer (tidak selalu terjadi; ada unsur acak):
@@ -764,6 +770,7 @@ const League = (() => {
     const me = save.user ? club(save.user) : null;
     if (me && squadIssues(me).length) return;
     save.news = me ? save.news.filter(n => n.startsWith(me.name)).slice(0, 20) : [];
+    save.transfers = (save.transfers || []).filter(t => me && t.c === me.id);
     for (const c of shuffle(save.clubs.filter(x => x.id !== save.user))) aiTransfers(c);
     save.window = false;
     persist();
@@ -1431,6 +1438,7 @@ const League = (() => {
       if (isMarket()) {
         save.window = true; // jendela transfer pra-musim
         save.news = [];
+        save.transfers = [];
         save.soldBy = {};
         save.refused = {}; // pemain yang menolak bisa didekati lagi
         for (const c of save.clubs) c.income = { league: 0, cup: 0, match: 0, ucl: 0, uel: 0, promo: 0, retire: 0 };
@@ -1723,6 +1731,12 @@ const League = (() => {
     hub.querySelectorAll('[data-fage]').forEach(b => { b.onclick = () => { shopAge = b.dataset.fage; showHub(); }; });
     hub.querySelectorAll('[data-pinfo]').forEach(b => { b.onclick = () => showPlayer(b.dataset.pinfo); });
     hub.querySelectorAll('[data-hof]').forEach(c => { c.onclick = () => showHofModal(+c.dataset.hof); });
+    hub.querySelectorAll('[data-trsort]').forEach(b => { b.onclick = () => {
+      const k = b.dataset.trsort;
+      if (trSort === k) trAsc = !trAsc; else { trSort = k; trAsc = k !== 'v'; } // nilai: terbesar dulu; tim & umur: A–Z / termuda dulu
+      showHub();
+    }; });
+    hub.querySelectorAll('[data-trkind]').forEach(b => { b.onclick = () => { trKind = b.dataset.trkind; showHub(); }; });
     hub.querySelectorAll('[data-psort]').forEach(b => { b.onclick = () => {
       if (pSort === b.dataset.psort) pAsc = !pAsc; else { pSort = b.dataset.psort; pAsc = false; }
       showHub();
@@ -2114,6 +2128,29 @@ const League = (() => {
         </tbody></table></div>${hits.length > FIND_MAX ? `<p class="muted sq-note">Menampilkan ${FIND_MAX} dari ${hits.length} hasil, ketik lebih spesifik.</p>` : ''}`}`;
   }
 
+  // Bursa transfer: tabel yang bisa difilter (beli/jual/menolak) & diurutkan (nilai, nama tim, umur)
+  let trSort = 'v', trAsc = false, trKind = 'all';
+  const TR_KIND = { buy: ['🟢', 'Membeli'], sell: ['🟠', 'Menjual'], refuse: ['🔴', 'Ditolak'] };
+  function transferBoard() {
+    const all = save.transfers || [];
+    if (!all.length) return save.news.length ? `<h4 class="aw-h">📰 Berita Transfer</h4><div class="news">${save.news.slice(0, 40).map(n => `<div>📰 ${h(n)}</div>`).join('')}</div>` : '';
+    const cnt = k => all.filter(t => k === 'all' || t.k === k).length;
+    const rows = all.filter(t => trKind === 'all' || t.k === trKind).filter(t => P(t.p));
+    const key = { v: t => t.v, club: t => club(t.c).name, age: t => t.a }[trSort];
+    const dir = trAsc ? 1 : -1;
+    rows.sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * dir || b.v - a.v; });
+    const th = (k, n) => `<th class="sortable${trSort === k ? ' on' : ''}" data-trsort="${k}">${n}${trSort === k ? (trAsc ? ' ▲' : ' ▼') : ''}</th>`;
+    const spent = all.filter(t => t.k === 'buy').reduce((a, t) => a + t.v, 0);
+    return `<div class="tr-board"><div class="tr-head"><h4 class="aw-h">📰 Bursa Transfer · ${seasonName(save.year)}</h4>
+        <span class="muted">${cnt('buy')} pembelian · ${cnt('sell')} penjualan · ${cnt('refuse')} ditolak · total belanja ${fmtM(spent)}</span></div>
+      <div class="seg">${[['all', 'Semua'], ['buy', '🟢 Beli'], ['sell', '🟠 Jual'], ['refuse', '🔴 Ditolak']].map(([k, n]) => `<button type="button" data-trkind="${k}" class="${trKind === k ? 'on' : ''}">${n} <small>${cnt(k)}</small></button>`).join('')}</div>
+      <div class="tbl-wrap"><table class="tbl rank-tbl tr-tbl"><thead><tr>${th('club', 'Tim')}<th>Aksi</th><th class="l">Pemain</th><th>Posisi</th>${th('age', 'Umur')}<th>Tier</th>${th('v', 'Nilai')}</tr></thead>
+        <tbody>${rows.map(t => { const p = P(t.p);
+          return `<tr class="${isMe(t.c) ? 'me-row' : ''}"><td class="l">${badge(t.c)} ${h(club(t.c).name)}</td><td><span class="tr-k k-${t.k}">${TR_KIND[t.k].join(' ')}</span></td>
+            <td class="l">${pLink(p)} ${traitIcons(p)}</td><td>${ROLE_SHORT[p.role]}</td><td>${ageCell({ age: t.a })}</td><td>${tierBadge(t.t)}</td><td><b>${fmtM(t.v)}</b></td></tr>`; }).join('')
+          || '<tr><td colspan="7" class="muted">Tidak ada transaksi.</td></tr>'}</tbody></table></div></div>`;
+  }
+
   function shopTab() {
     const c = save.user ? club(save.user) : null;
     const list = freeAgents().filter(p => (shopRole === 'all' || p.role === shopRole) && (shopTier === 'all' || p.tier === shopTier) && AGE_FILTER[shopAge](p.age) && (!shopQuery || norm(p.name).includes(norm(shopQuery))))
@@ -2122,7 +2159,7 @@ const League = (() => {
       : refusedBy(c, p.id) ? 'Menolak klubmu (coba lagi musim depan)'
       : c.roster.length >= MARKET.MAX_SQUAD ? 'Skuad penuh (10)' : c.money + 1e-9 < price(p) ? 'Uang tidak cukup' : '';
     const filt = (key, cur, items) => `<div class="seg">${items.map(([v, n]) => `<button type="button" data-${key}="${v}" class="${cur === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
-    return `<div class="shop-head">
+    return `${!c ? transferBoard() : ''}<div class="shop-head">
         ${c ? `<span>💰 <b>${fmtM(c.money)}</b> · Skuad ${c.roster.length}/${MARKET.MAX_SQUAD}${save.window ? '' : ' · 🔒 jendela transfer tutup'}</span>` : '<span>👀 Pemain tanpa klub (bisa dibeli klub komputer)</span>'}
         ${filt('frole', shopRole, [['all', 'Semua'], ['GK', 'Kiper'], ['DF', 'Bek'], ['MF', 'Gelandang'], ['FW', 'Penyerang']])}
         ${filt('ftier', shopTier, [['all', 'Semua tier'], ['S', 'S'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']])}
@@ -2135,7 +2172,7 @@ const League = (() => {
         ${c ? `<td>${why(p) ? `<small class="muted">${why(p)}</small>` : `<button class="btn sm primary" data-buy="${p.id}">Beli</button>`}</td>` : ''}</tr>`).join('')}
       </tbody></table></div>
       <p class="muted sq-note">${list.length} pemain tersedia. Harga dipengaruhi tier, ciri, umur & bakat (pemain muda berbakat lebih mahal). Harga jual kembali ke toko hanya ${MARKET.SELL_RATE * 100}% dari harga toko.${isDiv() && c ? ` Minat (🟢 tinggi · 🟡 sedang · 🟠 rendah · 🔴 sangat rendah): pemain bagus enggan ke Championship, pemain S lebih memilih klub Premiere yang meraih trofi dalam 2 musim terakhir. Pemain yang menolak bisa dicoba lagi musim depan.` : ''}</p>
-      ${save.news.length ? `<h4 class="aw-h">Berita Transfer</h4><div class="news">${save.news.slice(0, 40).map(n => `<div>📰 ${h(n)}</div>`).join('')}</div>` : ''}`;
+      ${c ? transferBoard() : ''}`;
   }
 
   // keterangan sistem laga (1 leg / 2 leg / grup)

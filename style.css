@@ -813,3 +813,15 @@ aside { display: grid; gap: 16px; }
 
 .hof-modal { max-height: 55vh; text-align: left; margin-top: 4px; }
 .hof-modal > div { padding: 6px 0; border-bottom: 1px solid var(--border); }
+
+/* bursa transfer */
+.tr-board { background: #0a1120; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin: 10px 0; display: flex; flex-direction: column; gap: 8px; }
+.tr-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.tr-head .aw-h { margin: 0; }
+.tr-head .muted { font-size: 12px; }
+.tr-board .seg small { opacity: .7; margin-left: 2px; }
+.tr-k { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.tr-k.k-buy { background: rgba(34, 197, 94, .15); color: #4ade80; }
+.tr-k.k-sell { background: rgba(245, 158, 11, .15); color: #fbbf24; }
+.tr-k.k-refuse { background: rgba(239, 68, 68, .15); color: #f87171; }
+.tr-tbl td, .tr-tbl th { white-space: nowrap; }
