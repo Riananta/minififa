@@ -1362,6 +1362,9 @@ const League = (() => {
       // pemain umur 45 pensiun: keluar dari klub (kembali ke toko sebagai pemain 17 th), klub dapat kompensasi
       // klasemen liga ringkas: [klub, divisi, M, S, K, gol, kebobolan, poin]
       entry.lg = (D ? [1, 2] : [1]).flatMap(dv => standings(dv).map(r => [r.id, dv, r.w, r.d, r.l, r.gf, r.ga, r.pts]));
+      // simpan rentetan menang/kalah (dilanjutkan musim berikutnya)
+      const runs = scanStreaks();
+      save.streakDone = runs.done; save.streakCarry = runs.cur; save.streakSeason = entry.season;
       entry.retired = [];
       for (const x of entry.dev) {
         const p = P(x.id);
@@ -1956,7 +1959,25 @@ const League = (() => {
   /* ---------- Hall of Fame: prestasi langka klub & pemain ---------- */
   // batas dikalibrasi dari simulasi 3 musim (top skor ±50 gol, top assist ±27, gol liga klub terbanyak ±69, poin terbanyak ±71)
   const HOF = { GOALS: 50, ASSISTS: 30, ALLROUND_G: 25, ALLROUND_A: 15, WONDER_AGE: 20, WONDER_G: 25,
-    LEGEND_POTS: 2, COLLECTOR: 8, CLUBS: 3, DREAM_SAME: 4, LEAGUE_GF: 68, LEAGUE_GA: 20, LEAGUE_PTS: 70, DYNASTY: 3 };
+    LEGEND_POTS: 2, COLLECTOR: 8, CLUBS: 3, DREAM_SAME: 6, STREAK: 10, LEAGUE_GF: 68, LEAGUE_GA: 20, LEAGUE_PTS: 70, DYNASTY: 3 };
+  // Rentetan menang/kalah beruntun di semua kompetisi (berlanjut antar musim; seri/adu penalti memutus rentetan)
+  function scanStreaks() {
+    const done = (save.streakDone || []).slice();
+    const cur = JSON.parse(JSON.stringify(save.streakCarry || {}));
+    const season = seasonName(save.year);
+    if (save.streakSeason !== season) {
+      const close = cid => { const r = cur[cid]; if (r && r.n >= HOF.STREAK) done.push({ c: cid, t: r.t, n: r.n, s0: r.s0, s1: r.s1 }); delete cur[cid]; };
+      for (const ev of save.events) for (const m of ev.matches) {
+        if (!m.played) continue;
+        for (const [cid, a, b] of [[m.h, m.hs, m.as], [m.a, m.as, m.hs]]) {
+          const t = a > b ? 'W' : a < b ? 'L' : 'D', r = cur[cid];
+          if (r && r.t === t) { r.n++; r.s1 = season; }
+          else { close(cid); if (t !== 'D') cur[cid] = { t, n: 1, s0: season, s1: season }; }
+        }
+      }
+    }
+    return { done, cur };
+  }
   let hofCats = [];
   function showHofModal(i) {
     const c = hofCats[i];
@@ -1998,13 +2019,21 @@ const League = (() => {
     if (D) add('Klub', '🌍', 'Penguasa Eropa', 'Juara UCL 2 musim beruntun.', streaks('ucl', 2));
     if (D) add('Klub', '🚀', 'Kisah Cinderella', 'Juara Premiere tepat semusim setelah promosi dari Championship.',
       hist.filter((x, i) => i > 0 && hist[i - 1].promo && hist[i - 1].promo.up.includes(x.league)).map(x => `${cl(x.league)} <small class="muted">${x.season}</small>`));
-    add('Klub', '✨', 'Skuad Impian', `Minimal ${HOF.DREAM_SAME} dari 6 pemain Dream Team musim itu berasal dari satu klub.`,
+    add('Klub', '✨', 'Skuad Impian', 'Seluruh 6 pemain Dream Team musim itu berasal dari satu klub.',
       hist.flatMap(x => { const n = {}; for (const d of x.dream || []) n[d.c] = (n[d.c] || 0) + 1;
-        return Object.entries(n).filter(([, v]) => v >= HOF.DREAM_SAME).map(([c, v]) => `${cl(c)} <small class="muted">${x.season} · ${v} dari 6 pemain${v === 6 ? ' — satu skuad penuh!' : ''}</small>`); }));
+        return Object.entries(n).filter(([, v]) => v >= HOF.DREAM_SAME).map(([c, v]) => `${cl(c)} <small class="muted">${x.season} · satu skuad penuh!</small>`); }));
     if (D) add('Klub', '🔁', 'Comeback Kilat', 'Terdegradasi lalu langsung promosi kembali di musim berikutnya.',
       hist.flatMap((x, i) => i > 0 && x.promo && hist[i - 1].promo ? x.promo.up.filter(c => hist[i - 1].promo.down.includes(c)).map(c => `${cl(c)} <small class="muted">turun ${hist[i - 1].season} · naik ${x.season}</small>`) : []));
     if (D) add('Klub', '💔', 'Dari Puncak ke Jurang', 'Juara Premiere lalu terdegradasi di musim berikutnya.',
       hist.flatMap((x, i) => i > 0 && x.promo && x.promo.down.includes(hist[i - 1].league) ? [`${cl(hist[i - 1].league)} <small class="muted">juara ${hist[i - 1].season} · turun ${x.season}</small>`] : []));
+    if (D) add('Klub', '💠', 'Grand Slam Klub', 'Pernah juara di semua kompetisi: Premiere, Championship, Piala, UCL & UEL.',
+      save.clubs.filter(c => TEAM_TROPHIES.every(k => hist.some(x => x[k] === c.id)))
+        .map(c => `${cl(c.id)} <small class="muted">${hist.filter(x => TEAM_TROPHIES.some(k => x[k] === c.id)).length} musim bertrofi</small>`));
+    const runs = scanStreaks(), runList = t => [...runs.done.filter(r => r.t === t).map(r => ({ ...r, open: false })),
+      ...Object.entries(runs.cur).filter(([, r]) => r.t === t && r.n >= HOF.STREAK).map(([c, r]) => ({ ...r, c, open: true }))]
+      .sort((a, b) => b.n - a.n).map(r => `${cl(r.c)} <small class="muted">${r.n} laga beruntun · ${r.s0 === r.s1 ? r.s0 : `${r.s0} – ${r.s1}`}${r.open ? ' · masih berjalan' : ''}</small>`);
+    add('Klub', '🔥', 'Tak Terbendung', `Menang ${HOF.STREAK} laga beruntun atau lebih di semua kompetisi.`, runList('W'));
+    add('Klub', '🥶', 'Musim Kelam', `Kalah ${HOF.STREAK} laga beruntun atau lebih di semua kompetisi.`, runList('L'));
     const lgRec = (test, txt) => hist.flatMap(x => (x.lg || []).filter(test).map(r => `${cl(r[0])} <small class="muted">${x.season} · ${txt(r)}</small>`));
     add('Klub', '💣', 'Mesin Gol', `Mencetak ${HOF.LEAGUE_GF}+ gol liga dalam semusim.`, lgRec(r => r[5] >= HOF.LEAGUE_GF, r => `${r[5]} gol`));
     add('Klub', '🧱', 'Tembok Baja', `Kebobolan ${HOF.LEAGUE_GA} gol atau kurang di liga semusim.`, lgRec(r => r[6] <= HOF.LEAGUE_GA, r => `kebobolan ${r[6]}`));
@@ -2027,8 +2056,6 @@ const League = (() => {
     add('Pemain', '🧳', 'Sang Petualang', `Juara bersama ${HOF.CLUBS} klub berbeda atau lebih.`,
       hon.map(r => ({ r, cs: [...new Set(r.titles.map(t => t.c))] })).filter(x => x.cs.length >= HOF.CLUBS).sort((a, b) => b.cs.length - a.cs.length)
         .map(x => `${pl(x.r.p)} <small class="muted">${x.cs.length} klub: ${x.cs.map(c => h(club(c).name)).join(', ')}</small>`));
-    if (D) add('Pemain', '🌍', 'Penakluk Eropa', 'Pernah juara UCL dan juga UEL.',
-      hon.filter(r => r.ucl && r.uel).map(r => `${pl(r.p)} <small class="muted">${r.ucl}× UCL · ${r.uel}× UEL</small>`));
     if (D) add('Pemain', '💠', 'Grand Slam', 'Pernah juara di semua kompetisi: Premiere, Championship, Piala, UCL & UEL.',
       hon.filter(r => TEAM_TROPHIES.every(k => r[k])).map(r => `${pl(r.p)} <small class="muted">${r.total} trofi</small>`));
     add('Pemain', '🔄', 'Lahir Kembali', 'Meraih trofi lagi setelah pensiun di umur 45 dan memulai karier baru dari umur 17.',
