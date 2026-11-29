@@ -660,7 +660,7 @@ aside { display: grid; gap: 16px; }
 .player .pname[data-tier="B"]::before { background: #7dd3fc; }
 .player .pname[data-tier="C"]::before { background: #cbd5e1; }
 .tier-b { display: inline-block; min-width: 20px; padding: 1px 5px; border-radius: 4px; font-weight: 900; font-size: 12px; color: #0b1220; }
-.tier-b.tS { background: #fbbf24; } .tier-b.tA { background: #a3e635; } .tier-b.tB { background: #7dd3fc; } .tier-b.tC { background: #cbd5e1; }
+.tier-b.tS { background: #fbbf24; } .tier-b.tA { background: #a3e635; } .tier-b.tB { background: #7dd3fc; } .tier-b.tC { background: #cbd5e1; } .tier-b.tD { background: #f0abfc; }
 .sq-note { margin: 0 0 10px; font-size: 13px; }
 .sq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 12px; }
 .sq-grid.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 600px), 1fr)); }

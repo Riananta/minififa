@@ -233,6 +233,114 @@ const League = (() => {
     ['Marc Guiu', 'FW', 'C', 20, [], ''], ['Calvert-Lewin', 'FW', 'C', 29, [], ''], ['Immobile', 'FW', 'C', 36, [], ''],
     ['Džeko', 'FW', 'C', 40, [], ''], ['Vitor Roque', 'FW', 'C', 21, [], ''], ['Hwang Hee-chan', 'FW', 'C', 30, [], ''],
     ['Assane Diao', 'FW', 'C', 21, [], 'T'],
+    // ---- tambahan 300 pemain (50 S, 150 A, 25 B, 25 C, 50 D = pemain muda di bawah 20 tahun) ----
+    // tier S
+    ['Gerónimo Rulli', 'GK', 'S', 34, [], ''], ['Vanja Milinković-Savić', 'GK', 'S', 29, [], ''], ['Alexander Nübel', 'GK', 'S', 30, [], ''],
+    ['Lucas Perri', 'GK', 'S', 29, [], ''], ['Bento', 'GK', 'S', 27, [], ''], ['Zion Suzuki', 'GK', 'S', 24, [], ''],
+    ['Wesley Fofana', 'DF', 'S', 26, ['wal'], ''], ['Daniel Muñoz', 'DF', 'S', 30, ['dri'], ''], ['Dávid Hancko', 'DF', 'S', 29, [], ''],
+    ['Ferdi Kadıoğlu', 'DF', 'S', 27, ['dri'], ''], ['Strahinja Pavlović', 'DF', 'S', 25, ['wal'], ''], ['Nikola Milenković', 'DF', 'S', 29, ['wal'], ''],
+    ['Maxence Lacroix', 'DF', 'S', 26, [], ''], ['Yann Bisseck', 'DF', 'S', 26, [], ''], ['Nayef Aguerd', 'DF', 'S', 30, ['wal'], ''],
+    ['Leonardo Balerdi', 'DF', 'S', 27, [], ''], ['Abdukodir Khusanov', 'DF', 'S', 22, [], ''], ['Conor Bradley', 'DF', 'S', 23, ['dri'], ''],
+    ['Pervis Estupiñán', 'DF', 'S', 28, ['pas'], ''], ['Lutsharel Geertruida', 'DF', 'S', 26, [], ''], ['Brahim Díaz', 'MF', 'S', 27, ['dri'], ''],
+    ['Rayan Cherki', 'MF', 'S', 23, ['pas', 'dri'], ''], ['Konrad Laimer', 'MF', 'S', 29, [], ''], ['Mason Greenwood', 'MF', 'S', 25, ['fin'], ''],
+    ['Rodrigo De Paul', 'MF', 'S', 32, ['pas'], ''], ['Conor Gallagher', 'MF', 'S', 26, [], ''], ['Lucas Paquetá', 'MF', 'S', 29, ['dri'], ''],
+    ['Pedro Neto', 'MF', 'S', 26, ['dri'], ''], ['Anthony Gordon', 'MF', 'S', 25, ['dri'], ''], ['James Maddison', 'MF', 'S', 29, ['pas'], ''],
+    ['Granit Xhaka', 'MF', 'S', 34, ['pas'], ''], ['Sergej Milinković-Savić', 'MF', 'S', 31, [], ''], ['Arrascaeta', 'MF', 'S', 32, ['pas'], ''],
+    ['Lee Kang-in', 'MF', 'S', 25, ['pas'], ''], ['Orkun Kökçü', 'MF', 'S', 26, ['pas'], ''], ['Christian Eriksen', 'MF', 'S', 34, ['pas'], ''],
+    ['Omar Marmoush', 'FW', 'S', 27, ['fin', 'dri'], ''], ['Ivan Toney', 'FW', 'S', 30, ['fin'], ''], ['João Félix', 'FW', 'S', 27, ['dri'], ''],
+    ['Federico Chiesa', 'FW', 'S', 28, ['dri'], ''], ['Sadio Mané', 'FW', 'S', 34, ['fin'], ''], ['Raheem Sterling', 'FW', 'S', 32, ['dri'], ''],
+    ['Aleksandar Mitrović', 'FW', 'S', 32, ['fin'], ''], ['Nikola Krstović', 'FW', 'S', 26, ['fin'], ''], ['Youssef En-Nesyri', 'FW', 'S', 29, ['fin'], ''],
+    ['Breel Embolo', 'FW', 'S', 29, [], ''], ['Barış Alper Yılmaz', 'FW', 'S', 26, ['dri'], ''], ['Brian Brobbey', 'FW', 'S', 24, [], ''],
+    ['Georges Mikautadze', 'FW', 'S', 26, ['fin'], ''], ['Folarin Balogun', 'FW', 'S', 25, [], ''],
+    // tier A
+    ['Kevin Trapp', 'GK', 'A', 36, [], ''], ['Oliver Baumann', 'GK', 'A', 36, [], ''], ['Justin Bijlow', 'GK', 'A', 28, [], ''],
+    ['Elia Caprile', 'GK', 'A', 25, [], ''], ['Lukáš Hrádecký', 'GK', 'A', 37, [], ''], ['Hugo Lloris', 'GK', 'A', 40, [], ''],
+    ['Keylor Navas', 'GK', 'A', 40, [], ''], ['James Trafford', 'GK', 'A', 24, [], ''], ['Robin Roefs', 'GK', 'A', 23, [], ''],
+    ['Thomas Strakosha', 'GK', 'A', 31, [], ''], ['José Sá', 'GK', 'A', 33, [], ''], ['David Soria', 'GK', 'A', 33, [], ''],
+    ['Brice Samba', 'GK', 'A', 32, [], ''], ['Mattia Perin', 'GK', 'A', 34, [], ''], ['Walter Benítez', 'GK', 'A', 33, [], ''],
+    ['Édouard Mendy', 'GK', 'A', 34, [], ''], ['Kamil Grabara', 'GK', 'A', 27, [], ''], ['Stefan Ortega', 'GK', 'A', 34, [], ''],
+    ['Antonín Kinský', 'GK', 'A', 23, [], ''], ['Noah Atubolu', 'GK', 'A', 24, [], ''], ['Mads Hermansen', 'GK', 'A', 26, [], ''],
+    ['Caoimhín Kelleher', 'GK', 'A', 28, [], ''], ['Joachim Andersen', 'DF', 'A', 30, [], ''], ['Tyrick Mitchell', 'DF', 'A', 27, [], ''],
+    ['Matty Cash', 'DF', 'A', 29, [], ''], ['Lucas Digne', 'DF', 'A', 33, ['pas'], ''], ['James Tarkowski', 'DF', 'A', 33, ['wal'], ''],
+    ['Kieran Tierney', 'DF', 'A', 29, [], ''], ['Jakub Kiwior', 'DF', 'A', 26, [], ''], ['Odilon Kossounou', 'DF', 'A', 25, [], ''],
+    ['Nordi Mukiele', 'DF', 'A', 28, [], ''], ['Sacha Boey', 'DF', 'A', 26, [], ''], ['Ramy Bensebaini', 'DF', 'A', 31, [], ''],
+    ['Niklas Süle', 'DF', 'A', 31, ['wal'], ''], ['Willi Orbán', 'DF', 'A', 34, ['wal'], ''], ['Benjamin Henrichs', 'DF', 'A', 29, [], ''],
+    ['Stefan de Vrij', 'DF', 'A', 34, ['wal'], ''], ['Francesco Acerbi', 'DF', 'A', 38, ['wal'], ''], ['Carlos Augusto', 'DF', 'A', 27, [], ''],
+    ['Mathías Olivera', 'DF', 'A', 29, [], ''], ['Davide Calabria', 'DF', 'A', 29, [], ''], ['Presnel Kimpembe', 'DF', 'A', 31, [], ''],
+    ['David Alaba', 'DF', 'A', 34, ['pas'], ''], ['Fran García', 'DF', 'A', 27, [], ''], ['Iñigo Martínez', 'DF', 'A', 35, ['pas'], ''],
+    ['Robin Le Normand', 'DF', 'A', 30, [], ''], ['Nahuel Molina', 'DF', 'A', 28, [], ''], ['Óscar Mingueza', 'DF', 'A', 27, [], ''],
+    ['Loïc Badé', 'DF', 'A', 26, [], ''], ['Logan Costa', 'DF', 'A', 25, [], ''], ['Arthur Theate', 'DF', 'A', 26, [], ''],
+    ['Vanderson', 'DF', 'A', 25, [], ''], ['Aaron Wan-Bissaka', 'DF', 'A', 28, [], ''], ['Max Kilman', 'DF', 'A', 29, [], ''],
+    ['Luke Shaw', 'DF', 'A', 31, ['pas'], ''], ['Joe Gomez', 'DF', 'A', 29, [], ''], ['Jarell Quansah', 'DF', 'A', 23, [], ''],
+    ['Djed Spence', 'DF', 'A', 26, [], ''], ['Kevin Danso', 'DF', 'A', 28, [], ''], ['Ola Aina', 'DF', 'A', 30, [], ''],
+    ['Milan Škriniar', 'DF', 'A', 31, ['wal'], ''], ['Kalidou Koulibaly', 'DF', 'A', 35, ['wal'], ''], ['Dani Ceballos', 'MF', 'A', 30, ['pas'], ''],
+    ['Koke', 'MF', 'A', 34, ['pas'], ''], ['Thiago Almada', 'MF', 'A', 25, ['dri'], ''], ['Giuliano Simeone', 'MF', 'A', 23, [], ''],
+    ['Nico González', 'MF', 'A', 24, [], ''], ['Matheus Nunes', 'MF', 'A', 28, [], ''], ['Oscar Bobb', 'MF', 'A', 23, ['dri'], ''],
+    ['Curtis Jones', 'MF', 'A', 25, [], ''], ['Harvey Elliott', 'MF', 'A', 23, [], ''], ['Noni Madueke', 'MF', 'A', 24, ['dri'], ''],
+    ['Romeo Lavia', 'MF', 'A', 22, [], ''], ['Andrey Santos', 'MF', 'A', 22, [], ''], ['Kiernan Dewsbury-Hall', 'MF', 'A', 28, [], ''],
+    ['Jadon Sancho', 'MF', 'A', 26, ['dri'], ''], ['Manuel Ugarte', 'MF', 'A', 25, [], ''], ['Amad Diallo', 'MF', 'A', 24, ['dri'], ''],
+    ['Pape Matar Sarr', 'MF', 'A', 24, [], ''], ['Rodrigo Bentancur', 'MF', 'A', 29, [], ''], ['Joelinton', 'MF', 'A', 30, [], ''],
+    ['John McGinn', 'MF', 'A', 32, [], ''], ['Boubacar Kamara', 'MF', 'A', 27, [], ''], ['Amadou Onana', 'MF', 'A', 25, [], ''],
+    ['Leon Bailey', 'MF', 'A', 29, ['dri'], ''], ['Iliman Ndiaye', 'MF', 'A', 26, ['dri'], ''], ['Kaoru Mitoma', 'MF', 'A', 29, ['dri'], ''],
+    ['Edson Álvarez', 'MF', 'A', 28, [], ''], ['João Gomes', 'MF', 'A', 25, [], ''], ['Julian Brandt', 'MF', 'A', 30, ['pas'], ''],
+    ['Marcel Sabitzer', 'MF', 'A', 32, [], ''], ['Felix Nmecha', 'MF', 'A', 26, [], ''], ['Piotr Zieliński', 'MF', 'A', 32, ['pas'], ''],
+    ['Stanislav Lobotka', 'MF', 'A', 32, ['pas'], ''], ['Frank Anguissa', 'MF', 'A', 31, [], ''], ['Khéphren Thuram', 'MF', 'A', 25, [], ''],
+    ['Weston McKennie', 'MF', 'A', 28, [], ''], ['Francisco Conceição', 'MF', 'A', 24, ['dri'], ''], ['Youssouf Fofana', 'MF', 'A', 27, [], ''],
+    ['Samuele Ricci', 'MF', 'A', 25, ['pas'], ''], ['Matías Soulé', 'MF', 'A', 23, ['dri'], ''], ['Lorenzo Pellegrini', 'MF', 'A', 30, ['pas'], ''],
+    ['Pierre-Emile Højbjerg', 'MF', 'A', 31, [], ''], ['Adrien Rabiot', 'MF', 'A', 31, [], ''], ['Mikel Jauregizar', 'MF', 'A', 23, [], ''],
+    ['Pedro Gonçalves', 'MF', 'A', 28, ['fin'], ''], ['Ismael Saibari', 'MF', 'A', 25, [], ''], ['Joey Veerman', 'MF', 'A', 28, ['pas'], ''],
+    ['Johan Bakayoko', 'MF', 'A', 23, ['dri'], ''], ['Ardon Jashari', 'MF', 'A', 24, [], ''], ['Martin Baturina', 'MF', 'A', 23, ['pas'], ''],
+    ['Luka Sučić', 'MF', 'A', 24, [], ''], ['Petar Sučić', 'MF', 'A', 23, [], ''], ['Jhon Arias', 'MF', 'A', 29, ['dri'], ''],
+    ['Richard Ríos', 'MF', 'A', 26, [], ''], ['Kyogo Furuhashi', 'FW', 'A', 31, ['fin'], ''], ['Daizen Maeda', 'FW', 'A', 28, ['dri'], ''],
+    ['Sardar Azmoun', 'FW', 'A', 31, ['fin'], ''], ['Gorka Guruzeta', 'FW', 'A', 30, [], ''], ['Isaac Romero', 'FW', 'A', 26, [], ''],
+    ['Ayoze Pérez', 'FW', 'A', 33, [], ''], ['Borja Iglesias', 'FW', 'A', 33, [], ''], ['Raúl Jiménez', 'FW', 'A', 35, ['fin'], ''],
+    ['Lucas Beltrán', 'FW', 'A', 25, [], ''], ['Ángel Correa', 'FW', 'A', 31, [], ''], ['Luis Suárez', 'FW', 'A', 39, ['fin'], ''],
+    ['Sébastien Haller', 'FW', 'A', 32, [], ''], ['Taiwo Awoniyi', 'FW', 'A', 29, [], ''], ['Terem Moffi', 'FW', 'A', 27, [], ''],
+    ['Boulaye Dia', 'FW', 'A', 30, [], ''], ['Arkadiusz Milik', 'FW', 'A', 32, ['fin'], ''], ['Krzysztof Piątek', 'FW', 'A', 31, [], ''],
+    ['Andrej Kramarić', 'FW', 'A', 35, ['fin'], ''], ['Marko Arnautović', 'FW', 'A', 37, [], ''], ['Che Adams', 'FW', 'A', 30, [], ''],
+    ['Danny Welbeck', 'FW', 'A', 35, [], ''], ['Jonas Wind', 'FW', 'A', 27, [], ''], ['Conrad Harder', 'FW', 'A', 21, [], ''],
+    ['Mika Biereth', 'FW', 'A', 23, ['fin'], ''], ['Thijs Dallinga', 'FW', 'A', 26, [], ''], ['Lucas Stassin', 'FW', 'A', 22, [], ''],
+    ['Emanuel Emegha', 'FW', 'A', 23, [], ''], ['Luuk de Jong', 'FW', 'A', 36, ['fin'], ''], ['Ayase Ueda', 'FW', 'A', 28, ['fin'], ''],
+    ['Oh Hyeon-gyu', 'FW', 'A', 25, [], ''], ['Igor Jesus', 'FW', 'A', 25, [], ''], ['Kaio Jorge', 'FW', 'A', 24, [], ''],
+    ['Gonzalo García', 'FW', 'A', 22, [], ''], ['Troy Parrott', 'FW', 'A', 24, [], ''], ['Hirving Lozano', 'FW', 'A', 31, ['dri'], ''],
+    // tier B
+    ['Rui Patrício', 'GK', 'B', 38, [], ''], ['Gavin Bazunu', 'GK', 'B', 24, [], ''], ['Paulo Gazzaniga', 'GK', 'B', 34, [], ''],
+    ['Iñaki Peña', 'GK', 'B', 27, [], ''], ['Jonas Urbig', 'GK', 'B', 23, [], ''], ['Arnau Tenas', 'GK', 'B', 25, [], ''],
+    ['Harry Maguire', 'DF', 'B', 33, [], ''], ['Victor Lindelöf', 'DF', 'B', 32, [], ''], ['Fabian Schär', 'DF', 'B', 35, ['pas'], ''],
+    ['Lewis Dunk', 'DF', 'B', 34, ['pas'], ''], ['Marcos Acuña', 'DF', 'B', 34, [], ''], ['Ricardo Rodríguez', 'DF', 'B', 34, [], ''],
+    ['Jordan Henderson', 'MF', 'B', 36, ['pas'], ''], ['Thomas Müller', 'MF', 'B', 37, ['pas'], ''], ['Isco', 'MF', 'B', 34, ['pas'], ''],
+    ['Ángel Di María', 'MF', 'B', 38, ['pas', 'dri'], ''], ['James Rodríguez', 'MF', 'B', 35, ['pas'], ''], ['Hakim Ziyech', 'MF', 'B', 33, ['pas'], ''],
+    ['Riyad Mahrez', 'MF', 'B', 35, ['dri'], ''], ['Dušan Tadić', 'MF', 'B', 37, ['pas'], ''], ['Filip Kostić', 'MF', 'B', 33, [], ''],
+    ['Mario Götze', 'MF', 'B', 34, [], ''], ['Pascal Groß', 'MF', 'B', 35, ['pas'], ''], ['Olivier Giroud', 'FW', 'B', 40, ['fin'], ''],
+    ['Alexandre Lacazette', 'FW', 'B', 35, ['fin'], ''],
+    // tier C
+    ['Martin Dúbravka', 'GK', 'C', 37, [], ''], ['Sam Johnstone', 'GK', 'C', 33, [], ''], ['Franco Armani', 'GK', 'C', 40, [], ''],
+    ['Guillermo Ochoa', 'GK', 'C', 41, [], ''], ['Matt Turner', 'GK', 'C', 32, [], ''], ['Anthony Lopes', 'GK', 'C', 36, [], ''],
+    ['Dan Burn', 'DF', 'C', 34, [], ''], ['Thomas Meunier', 'DF', 'C', 35, [], ''], ['Matteo Darmian', 'DF', 'C', 37, [], ''],
+    ['Leonardo Spinazzola', 'DF', 'C', 33, [], ''], ['Yuri Berchiche', 'DF', 'C', 36, [], ''], ['Lucas Vázquez', 'DF', 'C', 35, [], ''],
+    ['Marcelo Brozović', 'MF', 'C', 34, ['pas'], ''], ['Jorginho', 'MF', 'C', 35, ['pas'], ''], ['Thomas Partey', 'MF', 'C', 33, [], ''],
+    ['Wataru Endō', 'MF', 'C', 33, [], ''], ['Remo Freuler', 'MF', 'C', 34, [], ''], ['Marten de Roon', 'MF', 'C', 35, [], ''],
+    ['Kevin Kampl', 'MF', 'C', 36, [], ''], ['Enner Valencia', 'FW', 'C', 37, [], ''], ['Cédric Bakambu', 'FW', 'C', 35, [], ''],
+    ['Vincent Aboubakar', 'FW', 'C', 34, [], ''], ['Callum Wilson', 'FW', 'C', 34, [], ''], ['Jamie Vardy', 'FW', 'C', 39, ['fin'], ''],
+    ['Edinson Cavani', 'FW', 'C', 39, ['fin'], ''],
+    // tier D · pemain muda (< 20 th)
+    ['Jorthy Mokio', 'DF', 'D', 18, [], 'ST'], ['Kendry Páez', 'MF', 'D', 19, ['dri'], 'T'], ['Giovanni Leoni', 'DF', 'D', 19, [], 'ST'],
+    ['Marc Bernal', 'MF', 'D', 19, ['pas'], 'T'], ['Toni Fernández', 'FW', 'D', 18, [], 'T'], ['Dro Fernández', 'MF', 'D', 18, ['pas'], 'ST'],
+    ['Jofre Torrents', 'DF', 'D', 19, [], 'T'], ['Guille Fernández', 'MF', 'D', 18, [], 'T'], ['Mikey Moore', 'FW', 'D', 19, ['dri'], 'T'],
+    ['Max Dowman', 'MF', 'D', 16, ['dri'], 'ST'], ['Rio Ngumoha', 'FW', 'D', 18, ['dri'], 'ST'], ['Trey Nyoni', 'MF', 'D', 19, [], 'T'],
+    ['Harry Amass', 'DF', 'D', 19, [], 'T'], ['Divine Mukasa', 'MF', 'D', 19, [], 'T'], ['Shumaira Mheuka', 'FW', 'D', 18, [], 'T'],
+    ['Ibrahim Mbaye', 'FW', 'D', 18, ['dri'], 'ST'], ['Wisdom Mike', 'MF', 'D', 19, ['dri'], 'T'], ['Jonah Kusi-Asare', 'FW', 'D', 19, [], 'T'],
+    ['Kennet Eichhorn', 'MF', 'D', 17, ['pas'], 'ST'], ['Samuele Inácio', 'FW', 'D', 18, [], 'T'], ['Nathan De Cat', 'MF', 'D', 18, ['pas'], 'ST'],
+    ['Ian Subiabre', 'FW', 'D', 19, ['dri'], 'T'], ['Mattia Liberali', 'MF', 'D', 19, [], 'T'], ['João Simões', 'MF', 'D', 19, [], 'T'],
+    ['Chris Rigg', 'MF', 'D', 19, [], 'T'], ['Josh King', 'MF', 'D', 19, [], 'T'], ['Jesse Derry', 'MF', 'D', 19, ['dri'], 'T'],
+    ['Reggie Walsh', 'MF', 'D', 18, [], 'T'], ['Mateus Mané', 'FW', 'D', 19, [], 'T'], ['Ryan McAidoo', 'MF', 'D', 18, ['dri'], 'T'],
+    ['Andre Harriman-Annous', 'FW', 'D', 18, [], 'T'], ['Sverre Nypan', 'MF', 'D', 19, ['pas'], 'T'], ['Joane Gadou', 'DF', 'D', 19, ['wal'], 'T'],
+    ['Luka Vušković', 'DF', 'D', 19, ['wal'], 'ST'], ['Kerim Alajbegović', 'MF', 'D', 19, [], 'T'], ['Diego León', 'DF', 'D', 19, [], 'T'],
+    ['Antonio Arena', 'FW', 'D', 17, ['fin'], 'T'], ['Joan Martínez', 'DF', 'D', 19, [], 'T'], ['Víctor Barberá', 'FW', 'D', 18, [], 'T'],
+    ['Daniel Yáñez', 'MF', 'D', 19, [], 'T'], ['Gabriel Mec', 'MF', 'D', 18, ['dri'], 'T'], ['Andrés Cuenca', 'DF', 'D', 19, [], 'T'],
+    ['Xavi Espart', 'DF', 'D', 19, [], 'T'], ['Axel Tape', 'DF', 'D', 19, [], 'T'], ['Luca Reggiani', 'DF', 'D', 18, [], 'T'],
+    ['Cavan Sullivan', 'MF', 'D', 17, ['pas'], 'ST'], ['Bastien Meupiyou', 'DF', 'D', 19, [], 'T'], ['Jaydee Canvot', 'DF', 'D', 19, [], 'T'],
+    ['Shea Lacey', 'MF', 'D', 19, ['dri'], 'T'], ['Godwill Kukonki', 'DF', 'D', 19, [], 'T'],
   ];
   // umur pemain inti klub (urutan slot 1, 2, 4, 7, 11, 9)
   const CLUB_AGES = {
@@ -274,7 +382,7 @@ const League = (() => {
   // Ekonomi (dalam juta). Juara liga + piala 3 musim beruntun ~ 70 jt = 1 pemain S termurah.
   const MARKET = {
     START_MONEY: 10, START_MONEY_P: 20, MIN_SQUAD: 6, MAX_SQUAD: 10, SELL_RATE: 0.4,
-    PRICE: { S: 70, A: 18, B: 5, C: 1.5 }, TRAIT_BONUS: 0.1,
+    PRICE: { S: 70, A: 18, B: 5, C: 1.5, D: 0.8 }, TRAIT_BONUS: 0.1,
     LEAGUE_PRIZE: [12, 9, 7, 6, 5, 4.5, 4, 3.5, 3, 2.7, 2.3, 2, 1.5, 1.3, 1.2, 1],
     CUP_PRIZE: { 'Babak 32 Besar': 0.3, 'Babak 16 Besar': 0.5, 'Perempat Final': 1, 'Semifinal': 2, 'Final': 3, 'Juara': 5 },
     CH_PRIZE: [3, 2.6, 2.3, 2, 1.8, 1.6, 1.4, 1.2, 1.1, 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.3], // Championship
@@ -360,8 +468,9 @@ const League = (() => {
   const SLOT_LABEL = { 1: 'KIP', 2: 'BEK', 4: 'BEK', 7: 'GEL', 11: 'GEL', 9: 'PEN' };
   /* ---------- umur & perkembangan pemain (hanya liga Main Sendiri) ---------- */
   // nilai tersembunyi (OVR) menentukan tier: C < 65, B 65-74, A 75-84, S >= 85
-  const OVR_BASE = { S: 88, A: 79, B: 70, C: 60 };
-  const tierOf = o => (o >= 85 ? 'S' : o >= 75 ? 'A' : o >= 65 ? 'B' : 'C');
+  const OVR_BASE = { S: 88, A: 79, B: 70, C: 60, D: 50 };
+  // tier D: pemain muda (atau pemain yang sangat menurun) dengan OVR di bawah 55
+  const tierOf = o => (o >= 85 ? 'S' : o >= 75 ? 'A' : o >= 65 ? 'B' : o >= 55 ? 'C' : 'D');
   const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const AGE = { MAX: 45, RESET: 17 };
   // faktor lain: performa musim (rata-rata rating), jarang main (pemain muda tumbuh lebih lambat), acak per pemain
@@ -526,7 +635,7 @@ const League = (() => {
   }
   // Minat pemain bergabung: tergantung tier pemain & status klub
   // status 0 = Championship, 1 = Premiere tanpa trofi (2 musim terakhir), 2 = Premiere dengan trofi
-  const WILL = { S: [0.05, 0.35, 0.9], A: [0.2, 0.85, 1], B: [0.75, 1, 1], C: [0.95, 1, 1] };
+  const WILL = { S: [0.05, 0.35, 0.9], A: [0.2, 0.85, 1], B: [0.75, 1, 1], C: [0.95, 1, 1], D: [1, 1, 1] };
   function clubStatus(cid) {
     if (!isDiv()) return 2;
     if (club(cid).div === 2) return 0;
@@ -686,6 +795,14 @@ const League = (() => {
         p.age = ages[p.name] || 27; p.ovr = OVR_BASE[p.tier] || 60; p.pot = initPotential(p.ovr, p.age, '');
       }
       for (const c of save.clubs) if (c.lineup) repairLineup(c);
+      // pemain toko baru (ditambahkan setelah karier dibuat) ikut masuk ke toko
+      const have = new Set(Object.values(save.players).map(p => p.name));
+      SHOP_DATA.forEach(([name, role, tier, age, traits, pot], i) => {
+        let id = 's' + (i + 1);
+        if (have.has(name)) return;
+        while (save.players[id]) id += 'x';
+        save.players[id] = makePlayer(id, name, role, tier, age, traits, pot, null);
+      });
     }
     return save;
   }
@@ -843,14 +960,26 @@ const League = (() => {
     const c = club(cid), t = c.tiers || TIERS[cid];
     return 80 + 3 * NUMS.reduce((a, n) => a + TV[t[n] || 'B'], 0) / NUMS.length;
   }
-  // untuk simulasi skor: + "form" musiman kecil (tidak ditampilkan sebagai bintang)
+  // kekuatan untuk simulasi skor: rata-rata OVR 6 pemain inti yang dimainkan (luar posisi -10),
+  // jadi tim dengan pemain bernilai tinggi lebih diunggulkan; + "form" musiman kecil
+  const OFFPOS_OVR = 10;
+  function lineupOvr(cid) {
+    const c = club(cid);
+    if (!isMarket() || !c.lineup || NUMS.some(n => !P(c.lineup[n]))) return null;
+    return NUMS.reduce((a, n) => { const p = P(c.lineup[n]); return a + (p.ovr || OVR_BASE[p.tier] || 60) - (p.role === ROLE_OF[n] ? 0 : OFFPOS_OVR); }, 0) / NUMS.length;
+  }
+  // dalam satuan OVR (tanpa data pemain: dikonversi dari tier, 1 tingkat tier ≈ 9 OVR)
   function strength(cid) {
-    return lineupStrength(cid) + (club(cid).form || 0);
+    const o = lineupOvr(cid);
+    const base = o == null ? 60 + (lineupStrength(cid) - 80) * 3.1 : o;
+    return base + (club(cid).form || 0);
   }
   // pemain semu untuk menghitung atribut (memakai fungsi attr() dari mesin game)
   const pseudo = (cid, n) => { const c = club(cid); return { role: ROLE_OF[n], tier: (c.tiers || {})[n] || 'B', traits: (c.traits || {})[n] || [] }; };
+  const SIM_OVR_DIV = 18;
   function simScore(hid, aid) {
-    const d = (strength(hid) - strength(aid)) / 18; // dulu /22: tim kuat kini sedikit lebih diunggulkan
+    // selisih rata-rata OVR pemain yang dimainkan: 5 → ±54% menang, 10 → ±71%, 15 → ±85% (tim lemah tetap punya peluang)
+    const d = (strength(hid) - strength(aid)) / SIM_OVR_DIV;
     return [poisson(1.45 * Math.exp(d)), poisson(1.15 * Math.exp(-d))];
   }
   // Adu penalti: 5 tendangan per tim, lalu sudden death
@@ -1233,6 +1362,9 @@ const League = (() => {
       // pemain umur 45 pensiun: keluar dari klub (kembali ke toko sebagai pemain 17 th), klub dapat kompensasi
       // klasemen liga ringkas: [klub, divisi, M, S, K, gol, kebobolan, poin]
       entry.lg = (D ? [1, 2] : [1]).flatMap(dv => standings(dv).map(r => [r.id, dv, r.w, r.d, r.l, r.gf, r.ga, r.pts]));
+      // simpan rentetan menang/kalah (dilanjutkan musim berikutnya)
+      const runs = scanStreaks();
+      save.streakDone = runs.done; save.streakCarry = runs.cur; save.streakSeason = entry.season;
       entry.retired = [];
       for (const x of entry.dev) {
         const p = P(x.id);
@@ -1825,9 +1957,27 @@ const League = (() => {
   }
 
   /* ---------- Hall of Fame: prestasi langka klub & pemain ---------- */
-  // batas dikalibrasi dari simulasi beberapa musim (rata-rata top skor ±40 gol, top assist ±22, gol liga klub terbanyak ±55)
-  const HOF = { GOALS: 50, ASSISTS: 25, ALLROUND_G: 20, ALLROUND_A: 12, WONDER_AGE: 20, WONDER_G: 25,
-    LEGEND_POTS: 2, COLLECTOR: 8, LOYAL: 8, LEAGUE_GF: 55, LEAGUE_GA: 22, LEAGUE_PTS: 62, DYNASTY: 3 };
+  // batas dikalibrasi dari simulasi 3 musim (top skor ±50 gol, top assist ±27, gol liga klub terbanyak ±69, poin terbanyak ±71)
+  const HOF = { GOALS: 50, ASSISTS: 30, ALLROUND_G: 25, ALLROUND_A: 15, WONDER_AGE: 20, WONDER_G: 25,
+    LEGEND_POTS: 2, COLLECTOR: 8, CLUBS: 3, DREAM_SAME: 6, STREAK: 10, LEAGUE_GF: 68, LEAGUE_GA: 20, LEAGUE_PTS: 70, DYNASTY: 3 };
+  // Rentetan menang/kalah beruntun di semua kompetisi (berlanjut antar musim; seri/adu penalti memutus rentetan)
+  function scanStreaks() {
+    const done = (save.streakDone || []).slice();
+    const cur = JSON.parse(JSON.stringify(save.streakCarry || {}));
+    const season = seasonName(save.year);
+    if (save.streakSeason !== season) {
+      const close = cid => { const r = cur[cid]; if (r && r.n >= HOF.STREAK) done.push({ c: cid, t: r.t, n: r.n, s0: r.s0, s1: r.s1 }); delete cur[cid]; };
+      for (const ev of save.events) for (const m of ev.matches) {
+        if (!m.played) continue;
+        for (const [cid, a, b] of [[m.h, m.hs, m.as], [m.a, m.as, m.hs]]) {
+          const t = a > b ? 'W' : a < b ? 'L' : 'D', r = cur[cid];
+          if (r && r.t === t) { r.n++; r.s1 = season; }
+          else { close(cid); if (t !== 'D') cur[cid] = { t, n: 1, s0: season, s1: season }; }
+        }
+      }
+    }
+    return { done, cur };
+  }
   let hofCats = [];
   function showHofModal(i) {
     const c = hofCats[i];
@@ -1869,6 +2019,21 @@ const League = (() => {
     if (D) add('Klub', '🌍', 'Penguasa Eropa', 'Juara UCL 2 musim beruntun.', streaks('ucl', 2));
     if (D) add('Klub', '🚀', 'Kisah Cinderella', 'Juara Premiere tepat semusim setelah promosi dari Championship.',
       hist.filter((x, i) => i > 0 && hist[i - 1].promo && hist[i - 1].promo.up.includes(x.league)).map(x => `${cl(x.league)} <small class="muted">${x.season}</small>`));
+    add('Klub', '✨', 'Skuad Impian', 'Seluruh 6 pemain Dream Team musim itu berasal dari satu klub.',
+      hist.flatMap(x => { const n = {}; for (const d of x.dream || []) n[d.c] = (n[d.c] || 0) + 1;
+        return Object.entries(n).filter(([, v]) => v >= HOF.DREAM_SAME).map(([c, v]) => `${cl(c)} <small class="muted">${x.season} · satu skuad penuh!</small>`); }));
+    if (D) add('Klub', '🔁', 'Comeback Kilat', 'Terdegradasi lalu langsung promosi kembali di musim berikutnya.',
+      hist.flatMap((x, i) => i > 0 && x.promo && hist[i - 1].promo ? x.promo.up.filter(c => hist[i - 1].promo.down.includes(c)).map(c => `${cl(c)} <small class="muted">turun ${hist[i - 1].season} · naik ${x.season}</small>`) : []));
+    if (D) add('Klub', '💔', 'Dari Puncak ke Jurang', 'Juara Premiere lalu terdegradasi di musim berikutnya.',
+      hist.flatMap((x, i) => i > 0 && x.promo && x.promo.down.includes(hist[i - 1].league) ? [`${cl(hist[i - 1].league)} <small class="muted">juara ${hist[i - 1].season} · turun ${x.season}</small>`] : []));
+    if (D) add('Klub', '💠', 'Grand Slam Klub', 'Pernah juara di semua kompetisi: Premiere, Championship, Piala, UCL & UEL.',
+      save.clubs.filter(c => TEAM_TROPHIES.every(k => hist.some(x => x[k] === c.id)))
+        .map(c => `${cl(c.id)} <small class="muted">${hist.filter(x => TEAM_TROPHIES.some(k => x[k] === c.id)).length} musim bertrofi</small>`));
+    const runs = scanStreaks(), runList = t => [...runs.done.filter(r => r.t === t).map(r => ({ ...r, open: false })),
+      ...Object.entries(runs.cur).filter(([, r]) => r.t === t && r.n >= HOF.STREAK).map(([c, r]) => ({ ...r, c, open: true }))]
+      .sort((a, b) => b.n - a.n).map(r => `${cl(r.c)} <small class="muted">${r.n} laga beruntun · ${r.s0 === r.s1 ? r.s0 : `${r.s0} – ${r.s1}`}${r.open ? ' · masih berjalan' : ''}</small>`);
+    add('Klub', '🔥', 'Tak Terbendung', `Menang ${HOF.STREAK} laga beruntun atau lebih di semua kompetisi.`, runList('W'));
+    add('Klub', '🥶', 'Musim Kelam', `Kalah ${HOF.STREAK} laga beruntun atau lebih di semua kompetisi.`, runList('L'));
     const lgRec = (test, txt) => hist.flatMap(x => (x.lg || []).filter(test).map(r => `${cl(r[0])} <small class="muted">${x.season} · ${txt(r)}</small>`));
     add('Klub', '💣', 'Mesin Gol', `Mencetak ${HOF.LEAGUE_GF}+ gol liga dalam semusim.`, lgRec(r => r[5] >= HOF.LEAGUE_GF, r => `${r[5]} gol`));
     add('Klub', '🧱', 'Tembok Baja', `Kebobolan ${HOF.LEAGUE_GA} gol atau kurang di liga semusim.`, lgRec(r => r[6] <= HOF.LEAGUE_GA, r => `kebobolan ${r[6]}`));
@@ -1888,9 +2053,11 @@ const League = (() => {
       hon.filter(r => r.pots >= HOF.LEGEND_POTS).sort((a, b) => b.pots - a.pots).map(r => `${pl(r.p)} <small class="muted">${r.pots}× Pemain Terbaik</small>`));
     add('Pemain', '🏆', 'Kolektor Trofi', `Meraih ${HOF.COLLECTOR}+ trofi tim sepanjang karier.`,
       hon.filter(r => r.total >= HOF.COLLECTOR).sort((a, b) => b.total - a.total).map(r => `${pl(r.p)} <small class="muted">${r.total} trofi</small>`));
-    add('Pemain', '❤️', 'Kesetiaan Sejati', `Bermain ${HOF.LOYAL}+ musim untuk satu klub.`,
-      ps.flatMap(p => { const n = {}; for (const e of p.hist || []) if (e.c && e.m) n[e.c] = (n[e.c] || 0) + 1;
-        return Object.entries(n).filter(([, v]) => v >= HOF.LOYAL).map(([c, v]) => `${pl(p, c)} <small class="muted">${v} musim</small>`); }));
+    add('Pemain', '🧳', 'Sang Petualang', `Juara bersama ${HOF.CLUBS} klub berbeda atau lebih.`,
+      hon.map(r => ({ r, cs: [...new Set(r.titles.map(t => t.c))] })).filter(x => x.cs.length >= HOF.CLUBS).sort((a, b) => b.cs.length - a.cs.length)
+        .map(x => `${pl(x.r.p)} <small class="muted">${x.cs.length} klub: ${x.cs.map(c => h(club(c).name)).join(', ')}</small>`));
+    if (D) add('Pemain', '💠', 'Grand Slam', 'Pernah juara di semua kompetisi: Premiere, Championship, Piala, UCL & UEL.',
+      hon.filter(r => TEAM_TROPHIES.every(k => r[k])).map(r => `${pl(r.p)} <small class="muted">${r.total} trofi</small>`));
     add('Pemain', '🔄', 'Lahir Kembali', 'Meraih trofi lagi setelah pensiun di umur 45 dan memulai karier baru dari umur 17.',
       hon.filter(r => r.rebornTitles > 0).map(r => `${pl(r.p)} <small class="muted">${r.rebornTitles} trofi setelah kembali ke 17 th</small>`));
     // kartu ringkas; daftar peraih tampil di modal saat kartu diklik
@@ -1956,7 +2123,7 @@ const League = (() => {
     return `<div class="shop-head">
         <span>💰 <b>${fmtM(c.money)}</b> · Skuad ${c.roster.length}/${MARKET.MAX_SQUAD}${save.window ? '' : ' · 🔒 jendela transfer tutup'}</span>
         ${filt('frole', shopRole, [['all', 'Semua'], ['GK', 'Kiper'], ['DF', 'Bek'], ['MF', 'Gelandang'], ['FW', 'Penyerang']])}
-        ${filt('ftier', shopTier, [['all', 'Semua tier'], ['S', 'S'], ['A', 'A'], ['B', 'B'], ['C', 'C']])}
+        ${filt('ftier', shopTier, [['all', 'Semua tier'], ['S', 'S'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']])}
         ${filt('fage', shopAge, [['all', 'Semua umur'], ['u21', '≤21'], ['mid', '22–29'], ['old', '30+']])}
         <input type="search" id="shopSearch" class="shop-search" placeholder="🔍 Cari pemain…" value="${h(shopQuery)}" autocomplete="off">
       </div>
