@@ -2131,9 +2131,22 @@ const League = (() => {
 
   // Bursa transfer: tabel yang bisa difilter (beli/jual/menolak) & diurutkan (nilai, nama tim, umur)
   let trSort = 'v', trAsc = false, trKind = 'all';
-  const TR_KIND = { buy: ['🟢', 'Membeli'], sell: ['🟠', 'Menjual'], refuse: ['🔴', 'Ditolak'] };
+  const TR_KIND = { buy: ['🟢', 'Membeli'], sell: ['🟠', 'Menjual'], transfer: ['🔵', 'Transfer'], refuse: ['🔴', 'Ditolak'] };
+  // gabungkan "dijual klub A lalu dibeli klub B" di jendela yang sama menjadi satu baris transfer
+  function transferRows() {
+    const raw = save.transfers || [], used = new Set(), out = [];
+    raw.forEach((t, i) => {
+      if (t.k !== 'buy') return;
+      const j = raw.findIndex((x, k) => k > i && !used.has(k) && x.k === 'sell' && x.p === t.p && x.c !== t.c);
+      if (j < 0) return;
+      used.add(i); used.add(j);
+      out.push({ ...t, k: 'transfer', from: raw[j].c, sold: raw[j].v, i });
+    });
+    raw.forEach((t, i) => { if (!used.has(i)) out.push({ ...t, i }); });
+    return out.sort((a, b) => a.i - b.i);
+  }
   function transferBoard() {
-    const all = save.transfers || [];
+    const all = transferRows();
     if (!all.length) return save.news.length ? `<h4 class="aw-h">📰 Berita Transfer</h4><div class="news">${save.news.slice(0, 40).map(n => `<div>📰 ${h(n)}</div>`).join('')}</div>` : '';
     const cnt = k => all.filter(t => k === 'all' || t.k === k).length;
     const rows = all.filter(t => trKind === 'all' || t.k === trKind).filter(t => P(t.p));
@@ -2141,14 +2154,14 @@ const League = (() => {
     const dir = trAsc ? 1 : -1;
     rows.sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * dir || b.v - a.v; });
     const th = (k, n) => `<th class="sortable${trSort === k ? ' on' : ''}" data-trsort="${k}">${n}${trSort === k ? (trAsc ? ' ▲' : ' ▼') : ''}</th>`;
-    const spent = all.filter(t => t.k === 'buy').reduce((a, t) => a + t.v, 0);
+    const spent = all.filter(t => t.k === 'buy' || t.k === 'transfer').reduce((a, t) => a + t.v, 0);
     return `<div class="tr-board"><div class="tr-head"><h4 class="aw-h">📰 Bursa Transfer · ${seasonName(save.year)}</h4>
-        <span class="muted">${cnt('buy')} pembelian · ${cnt('sell')} penjualan · ${cnt('refuse')} ditolak · total belanja ${fmtM(spent)}</span></div>
-      <div class="seg">${[['all', 'Semua'], ['buy', '🟢 Beli'], ['sell', '🟠 Jual'], ['refuse', '🔴 Ditolak']].map(([k, n]) => `<button type="button" data-trkind="${k}" class="${trKind === k ? 'on' : ''}">${n} <small>${cnt(k)}</small></button>`).join('')}</div>
+        <span class="muted">${cnt('buy')} pembelian · ${cnt('sell')} penjualan · ${cnt('transfer')} transfer antar klub · ${cnt('refuse')} ditolak · total belanja ${fmtM(spent)}</span></div>
+      <div class="seg">${[['all', 'Semua'], ['buy', '🟢 Beli'], ['sell', '🟠 Jual'], ['transfer', '🔵 Transfer'], ['refuse', '🔴 Ditolak']].map(([k, n]) => `<button type="button" data-trkind="${k}" class="${trKind === k ? 'on' : ''}">${n} <small>${cnt(k)}</small></button>`).join('')}</div>
       <div class="tbl-wrap"><table class="tbl rank-tbl tr-tbl"><thead><tr>${th('club', 'Tim')}<th>Aksi</th><th class="l">Pemain</th><th>Posisi</th>${th('age', 'Umur')}<th>Tier</th>${th('v', 'Nilai')}</tr></thead>
         <tbody>${rows.map(t => { const p = P(t.p);
-          return `<tr class="${isMe(t.c) ? 'me-row' : ''}"><td class="l">${badge(t.c)} ${clubLink(t.c)}</td><td><span class="tr-k k-${t.k}">${TR_KIND[t.k].join(' ')}</span></td>
-            <td class="l">${pLink(p)} ${traitIcons(p)}</td><td>${ROLE_SHORT[p.role]}</td><td>${ageCell({ age: t.a })}</td><td>${tierBadge(t.t)}</td><td><b>${fmtM(t.v)}</b></td></tr>`; }).join('')
+          return `<tr class="${isMe(t.c) || isMe(t.from) ? 'me-row' : ''}"><td class="l">${t.from ? `${badge(t.from)} ${clubLink(t.from)} <span class="tr-arrow">→</span> ` : ''}${badge(t.c)} ${clubLink(t.c)}</td><td><span class="tr-k k-${t.k}">${TR_KIND[t.k].join(' ')}</span></td>
+            <td class="l">${pLink(p)} ${traitIcons(p)}</td><td>${ROLE_SHORT[p.role]}</td><td>${ageCell({ age: t.a })}</td><td>${tierBadge(t.t)}</td><td><b>${fmtM(t.v)}</b>${t.from ? `<br><small class="muted">dijual ${fmtM(t.sold)}</small>` : ''}</td></tr>`; }).join('')
           || '<tr><td colspan="7" class="muted">Tidak ada transaksi.</td></tr>'}</tbody></table></div></div>`;
   }
 

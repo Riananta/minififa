@@ -840,3 +840,5 @@ aside { display: grid; gap: 16px; }
 .cl-squad { text-align: left; overflow-x: auto; }
 .cl-squad .sq { margin: 0; }
 .modal:has(.cl-squad) { width: min(820px, 100%); }
+.tr-k.k-transfer { background: rgba(59, 130, 246, .18); color: #60a5fa; }
+.tr-arrow { color: var(--muted); margin: 0 2px; }
