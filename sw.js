@@ -1,9 +1,9 @@
 'use strict';
 // Service worker: game bisa dibuka sebagai aplikasi & tetap jalan tanpa internet.
 // Strategi "network-first": saat online selalu ambil versi terbaru, saat offline pakai salinan tersimpan.
-const CACHE = 'minififa-v1';
+const CACHE = 'minififa-v2';
 const ASSETS = [
-  './', 'index.html', 'style.css', 'pwa.js', 'audio.js', 'game.js', 'league.js', 'manifest.webmanifest',
+  './', 'index.html', 'style.css', 'pwa.js', 'backup.js', 'audio.js', 'game.js', 'league.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png',
 ];
 
