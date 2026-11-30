@@ -1828,6 +1828,7 @@ const League = (() => {
         <span>${p.club ? `${badge(p.club)} <b>${h(club(p.club).name)}</b>` : '<span class="muted">Tanpa klub (di toko)</span>'}</span></div>
       <table class="tbl my-tbl"><thead><tr><th>Tem</th><th>Ope</th><th>Ber</th><th>Kon</th><th>Kip</th><th>Nilai pasar</th></tr></thead>
         <tbody><tr>${attrCells(p)}<td><b>${fmtM(price(p))}</b></td></tr></tbody></table>
+      ${honourBox(p)}
       <h4 class="aw-h">📜 Riwayat Klub</h4>
       ${car.length ? `<table class="tbl car-tbl"><tbody>${car.map(st => `<tr><td class="l">${badge(st.c)} ${h(club(st.c).name)}</td><td>${stintText(st)}</td></tr>`).join('')}</tbody></table>`
         : '<p class="muted">Belum ada riwayat klub.</p>'}
@@ -1942,9 +1943,12 @@ const League = (() => {
   const TEAM_TROPHIES = ['league', 'ch', 'cup', 'ucl', 'uel'];
   function playerHonours() {
     const H = new Map(save.history.map(x => [x.season, x]));
-    const out = [];
-    for (const p of Object.values(save.players)) {
-      const r = { p, league: 0, ch: 0, cup: 0, ucl: 0, uel: 0, pots: 0, potsSeasons: [], ts: 0, ta: 0, dt: 0, g: 0, a: 0, m: 0, seasons: 0, titles: [], reborn: false, rebornTitles: 0 };
+    return Object.values(save.players).map(p => honourOf(p, H));
+  }
+  // prestasi satu pemain (trofi tim & penghargaan individu, beserta musimnya)
+  function honourOf(p, H = new Map(save.history.map(x => [x.season, x]))) {
+      const r = { p, league: 0, ch: 0, cup: 0, ucl: 0, uel: 0, pots: 0, potsSeasons: [], ts: 0, ta: 0, dt: 0, g: 0, a: 0, m: 0, seasons: 0, titles: [], reborn: false, rebornTitles: 0,
+        awardList: [] };
       for (const e of p.hist || []) {
         r.g += e.g || 0; r.a += e.as || 0; r.m += e.m || 0;
         if (e.m) r.seasons++;
@@ -1952,18 +1956,33 @@ const League = (() => {
         if (x && e.c && e.m) {
           for (const k of TEAM_TROPHIES) if (x[k] === e.c) { r[k]++; r.titles.push({ k, s: e.s, c: e.c, a: e.a }); if (r.reborn) r.rebornTitles++; }
           const me = o => o && o.c === e.c && o.name === p.name;
-          if (me(x.pots)) { r.pots++; r.potsSeasons.push(e.s); }
-          if (me(x.topScorer)) r.ts++;
-          if (me(x.topAssist)) r.ta++;
-          if ((x.dream || []).some(me)) r.dt++;
+          if (me(x.pots)) { r.pots++; r.potsSeasons.push(e.s); r.awardList.push({ k: 'pots', s: e.s, c: e.c }); }
+          if (me(x.topScorer)) { r.ts++; r.awardList.push({ k: 'ts', s: e.s, c: e.c, n: x.topScorer.n }); }
+          if (me(x.topAssist)) { r.ta++; r.awardList.push({ k: 'ta', s: e.s, c: e.c, n: x.topAssist.n }); }
+          if ((x.dream || []).some(me)) { r.dt++; r.awardList.push({ k: 'dt', s: e.s, c: e.c }); }
         }
         if (e.rb) r.reborn = true; // musim pensiun: trofi setelah ini = "lahir kembali"
       }
       r.total = TEAM_TROPHIES.reduce((a, k) => a + r[k], 0);
       r.awards = r.pots + r.ts + r.ta + r.dt;
-      out.push(r);
-    }
-    return out;
+      return r;
+  }
+  // kotak trofi & penghargaan di profil pemain
+  function honourBox(p) {
+    const r = honourOf(p), D = isDiv();
+    const TK = [['league', '🏆', D ? 'Premiere' : 'Liga'], ...(D ? [['ch', '🥈', 'Championship']] : []), ['cup', '🥇', 'Piala'], ...(D ? [['ucl', '⭐', 'UCL'], ['uel', '🔶', 'UEL']] : [])];
+    const AK = [['pots', '🏅', 'Pemain Terbaik'], ['ts', '👟', 'Top Skor'], ['ta', '🎯', 'Top Assist'], ['dt', '⭐', 'Dream Team']];
+    const box = (ic, v, n, tip) => `<div class="cl-tr${v ? ' on' : ''}" title="${h(tip || 'Belum pernah')}"><span>${ic}</span><b>${v}</b><small>${n}</small></div>`;
+    const seasonsOf = (list, k) => list.filter(t => t.k === k);
+    const lines = [...TK.map(([k, ic, n]) => [ic, n, seasonsOf(r.titles, k)]), ...AK.map(([k, ic, n]) => [ic, n, seasonsOf(r.awardList, k)])]
+      .filter(([, , l]) => l.length)
+      .map(([ic, n, l]) => `<div>${ic} <b>${n}</b>: ${l.map(t => `${t.s}${t.n != null ? ` (${t.n})` : ''} <small class="muted">${h(club(t.c).name)}</small>`).join(', ')}</div>`).join('');
+    return `<h4 class="aw-h">🏆 Trofi Tim</h4>
+      <div class="cl-trophies">${TK.map(([k, ic, n]) => box(ic, r[k], n, seasonsOf(r.titles, k).map(t => t.s).join(', '))).join('')}${box('🏅', r.total, 'Total')}</div>
+      <h4 class="aw-h">🎖️ Penghargaan Individu</h4>
+      <div class="cl-trophies">${AK.map(([k, ic, n]) => box(ic, r[k], n, seasonsOf(r.awardList, k).map(t => t.s).join(', '))).join('')}</div>
+      ${lines ? `<div class="pl-honours">${lines}</div>` : '<p class="muted">Belum ada trofi atau penghargaan.</p>'}
+      ${r.m ? `<p class="muted pl-career">Karier (semua kompetisi): <b>${r.m}</b> main · <b>${r.g}</b> gol · <b>${r.a}</b> assist · ${r.seasons} musim bermain</p>` : ''}`;
   }
   let pSort = 'total', pAsc = false, pQuery = '';
   const P_MAX = 100;
