@@ -847,3 +847,7 @@ aside { display: grid; gap: 16px; }
 .bk-box { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; margin: 6px 0 10px; border-radius: 10px; background: #0a1120; border: 1px solid var(--border); text-align: left; }
 .bk-box small { color: var(--muted); }
 .bk-note { font-size: 12px; }
+.pl-honours { display: flex; flex-direction: column; gap: 4px; font-size: 13px; text-align: left; max-height: 180px; overflow-y: auto; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.04); }
+.pl-career { font-size: 12px; }
+.modal:has(.pl-honours), .modal:has(.cl-trophies) { width: min(640px, 100%); }
+.modal:has(.cl-squad) { width: min(820px, 100%); }
