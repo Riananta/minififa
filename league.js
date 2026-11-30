@@ -594,7 +594,8 @@ const League = (() => {
   // susunan inti terbaik: per posisi pilih tier tertinggi, utamakan posisi asli
   function autoLineup(c) {
     const left = new Set(c.roster), lineup = {};
-    const tv = (p, n) => TV[effTier(p, n)];
+    // nilai pemain di posisi itu: OVR (luar posisi -10)
+    const tv = (p, n) => (p.ovr != null ? p.ovr : (OVR_BASE[p.tier] || 60)) - (p.role === ROLE_OF[n] ? 0 : 10);
     for (const n of [1, 9, 2, 4, 7, 11]) {
       const cands = [...left].map(P).filter(p => n !== 1 || p.role === 'GK')
         .sort((a, b) => tv(b, n) - tv(a, n) || (b.role === ROLE_OF[n]) - (a.role === ROLE_OF[n]) || b.traits.length - a.traits.length);
@@ -686,81 +687,93 @@ const League = (() => {
     logTransfer('sell', c, p, sellPrice(p));
     return true;
   }
-  // Transfer klub komputer (tidak selalu terjadi; ada unsur acak):
-  // 1) upgrade pemain inti bila ada yang lebih bagus & terjangkau (85%)
-  // 2) kadang menjual cadangan terlemah (30%)
-  // 3) kadang menambah cadangan dengan sebagian uang (50%)
-  // 4) selalu penuhi skuad minimal
-  const AI_T = { UPGRADE: 0.85, SELL: 0.3, DEPTH: 0.5, DEPTH_SPEND: 0.6 };
+  // Transfer klub komputer — menilai pemain dari PROYEKSI OVR 1-2 musim ke depan (pemandu bakat klub
+  // tahu potensi): pemain muda berbakat dihargai, pemain tua dianggap akan menurun. Urutan tiap jendela:
+  // 0) lengkapi posisi wajib  1) jual cadangan tua  2) upgrade pemain inti dengan uang yang ada
+  // 3) rekrut talenta muda (akademi)  4) tambah cadangan  5) penuhi skuad minimal
+  const AI_T = { UPGRADE_TRIES: 3, MIN_GAIN: 3, SPEND: 0.85, OLD_AGE: 34, SELL_OLD: 0.75,
+    YOUTH: 0.5, YOUTH_AGE: 21, YOUTH_SPEND: 0.3, DEPTH: 0.4, DEPTH_SPEND: 0.35 };
+  const ovrOf = p => (p.ovr != null ? p.ovr : OVR_BASE[p.tier] || 60);
+  function aiProj(p) {
+    const o = ovrOf(p), room = Math.max(0, (p.pot || o) - o);
+    if (p.age <= 21) return o + Math.min(room, 10) * 0.6;
+    if (p.age <= 24) return o + Math.min(room, 6) * 0.5;
+    if (p.age <= 29) return o;
+    if (p.age <= 32) return o - (p.age - 29);
+    return o - 3 - (p.age - 32) * 2;
+  }
+  const slotProj = (p, n) => aiProj(p) - (p.role === ROLE_OF[n] ? 0 : 10);
   function aiTransfers(c) {
-    const freeAgents = () => Object.values(save.players).filter(p => !p.club && !soldByMe(c, p.id));
-    const cheapest = () => Math.min(...freeAgents().map(price), 99);
+    const free = () => Object.values(save.players).filter(p => !p.club && !soldByMe(c, p.id) && !refusedBy(c, p.id));
+    const cheapest = () => Math.min(...free().map(price), 99);
     const reserve = extra => Math.max(0, minSquad() - (c.roster.length + extra)) * cheapest();
-    const pickTop = (opts, k) => { const top = opts.filter(p => TV[p.tier] === TV[opts[0].tier]); return top[Math.floor(Math.random() * Math.min(k, top.length))]; };
-    // coba beli; bila pemain menolak, coba kandidat lain
-    const tryBuy = (opts, k) => {
-      opts = opts.filter(p => !refusedBy(c, p.id));
-      for (let i = 0; i < 4 && opts.length; i++) {
-        const p = pickTop(opts, k);
-        if (buy(c, p.id) === true) return true;
-        opts = opts.filter(x => x !== p);
-      }
-      return false;
-    };
     const benchOf = () => c.roster.filter(id => !NUMS.some(n => c.lineup[n] === id)).map(P);
+    // coba beli dari daftar terurut (sedikit acak di antara k teratas); bila menolak, coba kandidat lain
+    const tryBuy = (opts, k = 3) => {
+      opts = opts.slice();
+      for (let i = 0; i < 5 && opts.length; i++) {
+        const p = opts.splice(Math.floor(Math.random() * Math.min(k, opts.length)), 1)[0];
+        if (buy(c, p.id) === true) return p;
+      }
+      return null;
+    };
+    // jual cadangan dengan proyeksi terendah (untuk memberi tempat)
+    const sellWorstBench = () => {
+      const w = benchOf().filter(p => canSell(c, p.id)).sort((a, b) => aiProj(a) - aiProj(b))[0];
+      return w ? sell(c, w.id) : false;
+    };
     // 0) lengkapi posisi wajib (mis. setelah pemain pensiun): 1 kiper, 2 bek, 2 gelandang, 1 penyerang
     const NEED = { GK: 1, DF: 2, MF: 2, FW: 1 };
     const missing = () => { const r = { GK: 0, DF: 0, MF: 0, FW: 0 }; for (const id of c.roster) r[P(id).role]++; return Object.keys(NEED).filter(k => r[k] < NEED[k]); };
     for (let g0 = 0; g0 < 8 && missing().length; g0++) {
       const role = missing()[0];
-      const opts = freeAgents().filter(p => p.role === role && price(p) <= c.money).sort((a, b) => TV[b.tier] - TV[a.tier] || price(a) - price(b));
+      const opts = free().filter(p => p.role === role && price(p) <= c.money).sort((a, b) => aiProj(b) - aiProj(a) || price(a) - price(b));
       if (tryBuy(opts, 4)) continue;
-      // semua menolak: ambil yang termurah (tanpa uji minat) agar tim tetap bisa bermain
-      const cheap = freeAgents().filter(p => p.role === role).sort((a, b) => price(a) - price(b))[0];
+      // semua menolak / uang kurang: ambil yang termurah (tanpa uji minat) agar tim tetap bisa bermain
+      const cheap = Object.values(save.players).filter(p => !p.club && p.role === role).sort((a, b) => price(a) - price(b))[0];
       if (!cheap || !buy(c, cheap.id, true)) break;
     }
     if (missing().length === 0) autoLineup(c);
-    // 1) upgrade pemain inti (posisi terlemah dulu)
-    if (Math.random() < AI_T.UPGRADE) {
-      for (let tries = 0; tries < 2; tries++) {
-        const slots = NUMS.map(n => ({ n, t: TV[c.tiers[n]] })).sort((a, b) => a.t - b.t);
-        let done = false;
-        for (const { n, t } of slots) {
-          if (c.roster.length >= MARKET.MAX_SQUAD) {
-            const weak = benchOf().filter(p => canSell(c, p.id)).sort((a, b) => TV[a.tier] - TV[b.tier])[0];
-            if (!weak) break;
-            sell(c, weak.id);
-          }
-          const opts = freeAgents().filter(p => p.role === ROLE_OF[n] && TV[p.tier] > t && price(p) <= c.money - reserve(1))
-            .sort((a, b) => TV[b.tier] - TV[a.tier] || price(a) - price(b));
-          if (!tryBuy(opts, 3)) continue;
-          autoLineup(c);
-          done = true;
-          break;
-        }
-        if (!done) break;
+    // 1) peremajaan: cadangan yang sudah tua sering dilepas
+    for (const p of benchOf()) if (p.age >= AI_T.OLD_AGE && Math.random() < AI_T.SELL_OLD && canSell(c, p.id)) sell(c, p.id);
+    // 2) upgrade pemain inti: posisi dengan proyeksi terlemah dulu, kandidat harus jelas lebih baik
+    for (let t = 0; t < AI_T.UPGRADE_TRIES; t++) {
+      const budget = c.money * AI_T.SPEND - reserve(1);
+      const slots = NUMS.map(n => ({ n, v: P(c.lineup[n]) ? slotProj(P(c.lineup[n]), n) : 0 })).sort((a, b) => a.v - b.v);
+      let bought = null;
+      for (const { n, v } of slots) {
+        const score = p => (aiProj(p) - v) - 4 * price(p) / (c.money + 10); // untung kualitas vs porsi uang
+        const opts = free().filter(p => p.role === ROLE_OF[n] && aiProj(p) >= v + AI_T.MIN_GAIN && price(p) <= budget)
+          .sort((a, b) => score(b) - score(a));
+        if (!opts.length) continue;
+        if (c.roster.length >= MARKET.MAX_SQUAD && !sellWorstBench()) break;
+        bought = tryBuy(opts, 2);
+        if (bought) break;
       }
+      if (!bought) break;
+      autoLineup(c);
     }
-    // 2) kadang menjual cadangan terlemah (untuk menambah uang)
-    if (c.roster.length > minSquad() && Math.random() < AI_T.SELL) {
-      const weak = benchOf().filter(p => canSell(c, p.id)).sort((a, b) => TV[a.tier] - TV[b.tier] || price(a) - price(b))[0];
-      if (weak) sell(c, weak.id);
+    // 3) akademi: talenta muda berpotensi tinggi yang masih murah
+    if (c.roster.length < MARKET.MAX_SQUAD && Math.random() < AI_T.YOUTH) {
+      const budget = c.money * AI_T.YOUTH_SPEND - reserve(1);
+      const opts = free().filter(p => p.age <= AI_T.YOUTH_AGE && price(p) <= budget).sort((a, b) => aiProj(b) - aiProj(a));
+      tryBuy(opts, 3);
     }
-    // 3) kadang menambah cadangan (posisi yang paling sedikit cadangannya)
+    // 4) cadangan untuk posisi yang paling sedikit cadangannya
     if (c.roster.length < MARKET.MAX_SQUAD && Math.random() < AI_T.DEPTH) {
       const cnt = { GK: 0, DF: 0, MF: 0, FW: 0 };
       for (const p of benchOf()) cnt[p.role]++;
       const need = Object.keys(cnt).sort((a, b) => cnt[a] - cnt[b] || Math.random() - 0.5);
-      const budget = c.money * AI_T.DEPTH_SPEND;
+      const budget = c.money * AI_T.DEPTH_SPEND - reserve(1);
       for (const role of need) {
-        const opts = freeAgents().filter(p => p.role === role && price(p) <= budget).sort((a, b) => TV[b.tier] - TV[a.tier] || price(a) - price(b));
-        if (opts.length && tryBuy(opts, 4)) break;
+        const opts = free().filter(p => p.role === role && price(p) <= budget).sort((a, b) => aiProj(b) - aiProj(a));
+        if (opts.length && tryBuy(opts, 3)) break;
       }
     }
-    // 4) penuhi skuad minimal
+    // 5) penuhi skuad minimal
     let guard = 0;
     while (c.roster.length < minSquad() && guard++ < 10) {
-      const opts = freeAgents().filter(p => price(p) <= c.money - reserve(1)).sort((a, b) => TV[b.tier] - TV[a.tier] || price(a) - price(b));
+      const opts = free().filter(p => price(p) <= c.money - reserve(1)).sort((a, b) => aiProj(b) - aiProj(a) || price(a) - price(b));
       if (!tryBuy(opts, 4)) break;
     }
     autoLineup(c);
