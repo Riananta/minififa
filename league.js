@@ -474,7 +474,9 @@ const League = (() => {
   const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const AGE = { MAX: 45, RESET: 17 };
   // faktor lain: performa musim (rata-rata rating), jarang main (pemain muda tumbuh lebih lambat), acak per pemain
-  const DEV = { GOOD: 7.3, BAD: 6.2, MIN_APPS: 8, BENCH_GROWTH: 0.5, RAND: 2 };
+  // BENCH_GROWTH: tanpa klub (di toko) berkembang setengah; CLUB_GROWTH: cadangan di klub tetap ikut latihan;
+  // pemain muda (≤ YOUNG_AGE) yang rutin bermain (≥ YOUNG_APPS laga) dapat bonus perkembangan
+  const DEV = { GOOD: 7.3, BAD: 6.2, MIN_APPS: 8, BENCH_GROWTH: 0.5, CLUB_GROWTH: 1, YOUNG_AGE: 23, YOUNG_APPS: 20, YOUNG_BONUS: 2, RAND: 2 };
   // perubahan OVR per musim menurut umur; kiper: kurva bergeser 3 tahun (puncak & menurun lebih lambat)
   function ageDelta(age, role) {
     const a = role === 'GK' ? age - 3 : age;
@@ -495,7 +497,7 @@ const League = (() => {
     return ovr + rint(0, 4);
   }
   // pemain yang "lahir kembali" di umur 17: potensi diundi ulang
-  const rollYouthPot = () => { const r = Math.random(); return r < 0.15 ? rint(85, 93) : r < 0.5 ? rint(75, 84) : rint(64, 74); };
+  const rollYouthPot = () => { const r = Math.random(); return r < 0.25 ? rint(85, 93) : r < 0.65 ? rint(75, 84) : rint(64, 74); };
   function makePlayer(id, name, role, tier, age, traits, pot, clubId) {
     const ovr = OVR_BASE[tier] + rint(-2, 2);
     return { id, name, role, tier, traits, club: clubId, age, ovr, pot: initPotential(ovr, age, pot),
@@ -516,7 +518,8 @@ const League = (() => {
       }
       const x = st[p.id], played = x && x.apps >= DEV.MIN_APPS;
       let d = ageDelta(age, p.role);
-      if (d > 0 && !played) d = Math.round(d * DEV.BENCH_GROWTH);
+      if (d > 0 && !played) d = Math.round(d * (p.club ? DEV.CLUB_GROWTH : DEV.BENCH_GROWTH));
+      if (d > 0 && age <= DEV.YOUNG_AGE && x && x.apps >= DEV.YOUNG_APPS) d += DEV.YOUNG_BONUS;
       if (played) d += x.avg >= DEV.GOOD ? 1 : x.avg <= DEV.BAD ? -1 : 0;
       d += rint(-DEV.RAND, DEV.RAND);
       let o = p.ovr + d;
